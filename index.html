@@ -1,0 +1,420 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Absensi Imam & Ceklis Marbot — Masjid Al-Falah GDC</title>
+    <link rel="stylesheet" href="style.css" />
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  </head>
+  <body>
+    <header class="app-header">
+      <div class="header-brand">
+        <div class="brand-badge">AF</div>
+        <div>
+          <h1>MASJID AL-FALAH GRAND DEPOK CITY</h1>
+          <p id="syncStatusText">
+            Operasional Imam, Marbot (Roling Bulanan) &amp; Saran WhatsApp
+          </p>
+        </div>
+      </div>
+
+      <div class="header-controls no-print">
+        <div class="control-group">
+          <label for="roleModeSelect">Mode Pengguna</label>
+          <select id="roleModeSelect">
+            <option value="pengurus">Pengurus (Kontrol Penuh)</option>
+            <option value="imam">HP Imam</option>
+            <option value="marbot">HP Marbot</option>
+          </select>
+        </div>
+
+        <div class="control-group">
+          <label for="monthSelect">Bulan</label>
+          <select id="monthSelect">
+            <option value="0">Januari</option>
+            <option value="1">Februari</option>
+            <option value="2">Maret</option>
+            <option value="3">April</option>
+            <option value="4">Mei</option>
+            <option value="5">Juni</option>
+            <option value="6">Juli</option>
+            <option value="7">Agustus</option>
+            <option value="8">September</option>
+            <option value="9">Oktober</option>
+            <option value="10">November</option>
+            <option value="11">Desember</option>
+          </select>
+        </div>
+
+        <div class="control-group">
+          <label for="yearSelect">Tahun</label>
+          <select id="yearSelect"></select>
+        </div>
+
+        <div class="action-buttons">
+          <button type="button" class="btn btn-outline" id="btnRefreshCloud">
+            Sinkron Cloud
+          </button>
+          <button
+            type="button"
+            class="btn btn-primary"
+            onclick="window.print()"
+          >
+            Cetak / PDF
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <nav class="main-nav no-print">
+      <button class="nav-tab active" data-tab="tab-imam">
+        1. Absensi Imam
+      </button>
+      <button class="nav-tab" data-tab="tab-marbot">
+        2. Ceklis Marbot (Roling)
+      </button>
+      <button class="nav-tab" data-tab="tab-area">3. Ceklis Per Bagian</button>
+      <button class="nav-tab" data-tab="tab-wa">
+        4. Saran &amp; Masukan WA
+      </button>
+      <button class="nav-tab pengurus-only" data-tab="tab-settings">
+        5. Kontrol Pengurus
+      </button>
+    </nav>
+
+    <main class="container">
+      <!-- TAB 1: ABSENSI IMAM -->
+      <section id="tab-imam" class="tab-panel active">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>ABSENSI &amp; KEGIATAN IMAM MASJID AL-FALAH</h2>
+              <p class="subtitle" id="imamPeriodLabel"></p>
+            </div>
+            <div class="inline-controls no-print">
+              <div class="control-group">
+                <label for="imamSelect">Pilih Imam</label>
+                <select id="imamSelect"></select>
+              </div>
+              <div class="control-group pengurus-only">
+                <label for="imamOffDaySelect">Libur Rutin</label>
+                <select id="imamOffDaySelect">
+                  <option value="1">Senin</option>
+                  <option value="2">Selasa</option>
+                  <option value="3">Rabu</option>
+                  <option value="4">Kamis</option>
+                  <option value="0">Ahad</option>
+                </select>
+              </div>
+              <button
+                type="button"
+                class="btn btn-sm btn-secondary pengurus-only"
+                id="btnFillImamDefault"
+              >
+                Isi Jadwal Standar
+              </button>
+              <button
+                type="button"
+                class="btn btn-sm btn-danger pengurus-only"
+                id="btnClearImamMonth"
+              >
+                Hapus Absensi
+              </button>
+            </div>
+          </div>
+
+          <div class="kpi-grid" id="imamKpiGrid"></div>
+
+          <div class="legend-bar no-print">
+            <span><strong>Klik sel:</strong></span>
+            <span class="badge status-hadir">✓ Hadir</span>
+            <span class="badge status-badal">B Badal</span>
+            <span class="badge status-libur">L Libur</span>
+            <span class="badge status-izin">I Izin</span>
+          </div>
+
+          <div class="table-wrapper">
+            <table class="data-table" id="imamTable"></table>
+          </div>
+
+          <div class="notes-box">
+            <h4>Ketentuan Imam Rawatib:</h4>
+            <ol>
+              <li>
+                Libur pekanan (<strong id="imamOffDayText">Rabu</strong>) tidak
+                dapat digabungkan.
+              </li>
+              <li>
+                Minimal <strong>3x Shalat Jum'at</strong> harus di Masjid
+                Al-Falah.
+              </li>
+              <li><strong>Sabtu – Ahad Full Time</strong>.</li>
+              <li>
+                Waktu <strong>Dzuhur – Asar</strong> pada
+                <strong>Senin – Kamis</strong> diberikan kelonggaran menyiapkan
+                Badal Imam.
+              </li>
+            </ol>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: CEKLIS MARBOT (ROLING BULANAN) -->
+      <section id="tab-marbot" class="tab-panel">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>CEKLIS KERJA MARBOT (ROLING TIAP BULAN)</h2>
+              <p class="subtitle" id="marbotPeriodLabel"></p>
+            </div>
+            <div class="inline-controls no-print">
+              <div class="control-group">
+                <label for="marbotSelect">Petugas Marbot</label>
+                <select id="marbotSelect"></select>
+              </div>
+              <div class="control-group">
+                <label for="marbotWeekFilter">Rentang Tanggal</label>
+                <select id="marbotWeekFilter">
+                  <option value="all">Semua Tanggal</option>
+                  <option value="w1">Tgl 1 - 7</option>
+                  <option value="w2">Tgl 8 - 14</option>
+                  <option value="w3">Tgl 15 - 21</option>
+                  <option value="w4">Tgl 22 - 28</option>
+                  <option value="w5">Tgl 29 - 31</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="rotation-banner" id="marbotRotationBanner"></div>
+          <div class="kpi-grid" id="marbotKpiGrid"></div>
+
+          <div class="table-wrapper">
+            <table class="data-table" id="marbotTable"></table>
+          </div>
+
+          <div class="notes-box">
+            <h4>Catatan Kerja Marbot:</h4>
+            <ul>
+              <li>
+                Keseharian selalu berada di lingkungan Masjid Al-Falah GDC.
+              </li>
+              <li>Pekerjaan di luar tugas wajib harus disetujui Pengawas.</li>
+              <li>
+                Waktu istirahat malam pukul <strong>22.00 WIB</strong>, hari
+                libur pekanan tidak dapat digabungkan.
+              </li>
+              <li>
+                Pekerjaan <strong>Pagi (P)</strong>:
+                <strong>07.00 – 10.00 WIB</strong> | <strong>Sore (S)</strong>:
+                <strong>15.40 – 17.00 WIB</strong>.
+              </li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: CEKLIS PER BAGIAN -->
+      <section id="tab-area" class="tab-panel">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>CEKLIS PER BAGIAN TEMPAT KERJA</h2>
+              <p class="subtitle" id="areaPeriodLabel"></p>
+            </div>
+            <div class="inline-controls no-print">
+              <div class="control-group">
+                <label for="areaSelect">Bagian Tempat Kerja</label>
+                <select id="areaSelect">
+                  <option value="lantai1">Lantai 1 Bagian Dalam</option>
+                  <option value="lantai2">Lantai 2 Bagian Dalam</option>
+                  <option value="taman">Bagian Taman</option>
+                  <option value="km_akhwat">Kamar Mandi Akhwat (PR)</option>
+                  <option value="km_ikhwan">Kamar Mandi Ikhwan (LK)</option>
+                </select>
+              </div>
+              <div class="control-group">
+                <label for="areaShiftSelect">Waktu</label>
+                <select id="areaShiftSelect">
+                  <option value="P">Pagi (P)</option>
+                  <option value="S">Sore (S)</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="area-pic-box" id="areaPicBox"></div>
+          <div class="table-wrapper">
+            <table class="data-table" id="areaTable"></table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: SARAN & MASUKAN VIA WHATSAPP -->
+      <section id="tab-wa" class="tab-panel">
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2>Kirim Saran &amp; Masukan ke WhatsApp</h2>
+                <p class="subtitle">
+                  Langsung ke nomor WA Imam atau Marbot terkait
+                </p>
+              </div>
+            </div>
+
+            <form id="waFeedbackForm" class="wa-form">
+              <div class="control-group">
+                <label for="waRecipientSelect">Tujuan (Imam / Marbot)</label>
+                <select id="waRecipientSelect"></select>
+              </div>
+
+              <div class="control-group">
+                <label for="waSenderSelect">Pengirim</label>
+                <select id="waSenderSelect">
+                  <option value="Pengurus DKM">Pengurus DKM</option>
+                  <option value="Koordinator Operasional">
+                    Koordinator Operasional
+                  </option>
+                  <option value="Imam Masjid">Imam Masjid</option>
+                  <option value="Sesama Marbot">Sesama Marbot</option>
+                </select>
+              </div>
+
+              <div class="control-group">
+                <label for="waCategorySelect">Jenis Pesan</label>
+                <select id="waCategorySelect">
+                  <option value="Masukan Operasional">
+                    Masukan Operasional
+                  </option>
+                  <option value="Evaluasi Ceklis & Kebersihan">
+                    Evaluasi Ceklis &amp; Kebersihan
+                  </option>
+                  <option value="Konfirmasi Jadwal / Badal">
+                    Konfirmasi Jadwal / Badal
+                  </option>
+                  <option value="Apresiasi & Pengingat">
+                    Apresiasi &amp; Pengingat
+                  </option>
+                </select>
+              </div>
+
+              <div class="control-group">
+                <label for="waMessageInput">Isi Saran / Masukan</label>
+                <textarea
+                  id="waMessageInput"
+                  rows="4"
+                  required
+                  placeholder="Tulis saran, masukan, atau catatan tindak lanjut..."
+                ></textarea>
+              </div>
+
+              <button type="submit" class="btn btn-primary" style="width: 100%">
+                Kirim via WhatsApp &amp; Simpan Log
+              </button>
+            </form>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2>Kontak Cepat &amp; Riwayat Saran</h2>
+                <p class="subtitle">Daftar kontak aktif Masjid Al-Falah GDC</p>
+              </div>
+            </div>
+
+            <div id="quickContactsList" class="contact-cards"></div>
+
+            <h3 style="margin: 16px 0 8px; font-size: 14px">
+              Riwayat Saran Terkirim
+            </h3>
+            <ul id="feedbackHistoryList" class="history-list"></ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 5: KONTROL PENGURUS -->
+      <section id="tab-settings" class="tab-panel">
+        <div class="card" id="pinGateCard">
+          <h2>Verifikasi PIN Pengurus</h2>
+          <p class="helper-text">
+            Masukkan PIN Pengurus (default: <code>1234</code>) untuk mengatur
+            personel, roling bulanan, dan reset data.
+          </p>
+          <div class="add-form" style="max-width: 320px">
+            <input
+              type="password"
+              id="pinInput"
+              placeholder="Masukkan PIN Pengurus..."
+            />
+            <button type="button" class="btn btn-primary" id="btnUnlockPin">
+              Buka Kontrol
+            </button>
+          </div>
+        </div>
+
+        <div id="pengurusPanel" class="grid-2" style="display: none">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2>Kelola Imam &amp; Marbot</h2>
+                <p class="subtitle">
+                  Tersinkron ke tabel <code>ops_personnel</code>
+                </p>
+              </div>
+            </div>
+
+            <div class="add-form">
+              <select id="newPersonRole">
+                <option value="marbot">Marbot</option>
+                <option value="imam">Imam</option>
+              </select>
+              <input
+                type="text"
+                id="newPersonName"
+                placeholder="Nama lengkap..."
+              />
+              <input
+                type="text"
+                id="newPersonWa"
+                placeholder="No WA (08...)"
+                style="max-width: 145px"
+              />
+              <button
+                type="button"
+                class="btn btn-primary btn-sm"
+                id="btnAddPerson"
+              >
+                Simpan
+              </button>
+            </div>
+
+            <ul id="personnelManageList" class="person-list"></ul>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2>Jadwal Roling Bulanan (12 Bulan)</h2>
+                <p class="subtitle">Bergeser otomatis setiap bulan</p>
+              </div>
+              <button
+                type="button"
+                class="btn btn-sm btn-outline"
+                id="btnResetRotation"
+              >
+                Reset Otomatis
+              </button>
+            </div>
+            <div class="table-wrapper">
+              <table class="data-table" id="rotationMatrixTable"></table>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <script src="app.js"></script>
+  </body>
+</html>
