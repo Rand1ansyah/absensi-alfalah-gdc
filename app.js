@@ -559,11 +559,13 @@ async function syncFromSupabase() {
     }));
   }
 
+  if (isUserCurrentlyTyping()) {
+    return;
+  }
   saveState();
   setSyncStatus("Terhubung ke Supabase — Masjid Al-Falah Operasional");
   renderAll();
 }
-
 // =========================================================================
 // INISIALISASI & EVENT LISTENERS
 // =========================================================================
@@ -1769,11 +1771,14 @@ function renderAdminZoneTasks() {
     })
     .join("");
 
-  listEl.querySelectorAll(".zone-weekmode-select").forEach((sel) => {
+  listEl.querySelectorAll(".zone-freq-select").forEach((sel) => {
     sel.addEventListener("change", () => {
       if (!isAdminActive()) return;
       const idx = parseInt(sel.dataset.idx, 10);
-      tasks[idx].weekMode = sel.value;
+      tasks[idx].freq = sel.value;
+      if (sel.value === "daily") {
+        delete tasks[idx].weekMode;
+      }
       state.customZones = zones;
       saveState();
       renderAll();
@@ -1864,8 +1869,36 @@ function renderAdminAreaTasks() {
 }
 // Auto-sinkronisasi dari Supabase setiap 8 detik agar monitor Admin selalu live
 // Auto-sinkronisasi dari Supabase setiap 4 detik agar monitor Admin selalu live
+let lastUserTypingAt = 0;
+document.addEventListener(
+  "input",
+  () => {
+    lastUserTypingAt = Date.now();
+  },
+  true,
+);
+document.addEventListener(
+  "focusin",
+  (e) => {
+    const tag = (e.target && e.target.tagName) || "";
+    if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") {
+      lastUserTypingAt = Date.now();
+    }
+  },
+  true,
+);
+
+function isUserCurrentlyTyping() {
+  const active = document.activeElement;
+  const tag = (active && active.tagName) || "";
+  const isFormFocused =
+    tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
+  const recentlyTyped = Date.now() - lastUserTypingAt < 4000;
+  return isFormFocused || recentlyTyped;
+}
+
 setInterval(() => {
-  if (typeof syncFromSupabase === "function" && !document.hidden) {
-    syncFromSupabase();
-  }
-}, 4000);
+  if (!sb || document.hidden) return;
+  if (isUserCurrentlyTyping()) return;
+  syncFromSupabase();
+}, 8000);
