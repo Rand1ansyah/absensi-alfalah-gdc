@@ -1155,7 +1155,7 @@ function renderImamTab() {
         st === "hadir"
           ? "✓"
           : st === "badal"
-            ? "B"
+            ? "A"
             : st === "libur"
               ? "L"
               : st === "izin"
@@ -1229,7 +1229,7 @@ function renderImamTab() {
   const jOk = jumatHadir.size >= 3;
   document.getElementById("imamKpiGrid").innerHTML = `
     <div class="kpi-card"><div class="kpi-label">Hadir Utama</div><div class="kpi-value">${hadir}</div><div class="kpi-sub">Sesi shalat</div></div>
-    <div class="kpi-card"><div class="kpi-label">Badal</div><div class="kpi-value">${badal}</div><div class="kpi-sub">Senin-Kamis Dzuhur/Asar</div></div>
+    <div class="kpi-card"><div class="kpi-label">Tidak Hadir</div><div class="kpi-value">${badal}</div><div class="kpi-sub">Senin-Kamis Dzuhur/Asar</div></div>
     <div class="kpi-card ${jOk ? "" : "warn"}"><div class="kpi-label">Jum'at</div><div class="kpi-value">${jumatHadir.size}/${totalJumat}</div><div class="kpi-sub">Min. 3x Jum'at</div></div>
   `;
 
