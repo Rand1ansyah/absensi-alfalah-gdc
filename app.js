@@ -1,5 +1,6 @@
 const SUPABASE_URL = "https://hthqbbdghgntvlypmslh.supabase.co";
-const SUPABASE_ANON_KEY = "sb_publishable_t-fLfs6IvFIzklwhGBOejw_MU69u312";
+const SUPABASE_ANON_KEY =
+  "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imh0aHFiYmRnaGdudHZseXBtc2xoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYwMTg0NzksImV4cCI6MjExMTU5NDQ3OX0.oF9LXnGh2wNKtG795GSKoKyDCQtzalembr2_BAWvUNQ";
 
 const ADMIN_PIN = "1234"; // PIN khusus Admin (Kontrol Penuh)
 const IMAM_PIN = "2468"; // PIN khusus Imam untuk mengisi absensi
