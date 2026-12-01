@@ -774,7 +774,15 @@ document.addEventListener("DOMContentLoaded", () => {
     .addEventListener("change", renderImamTab);
   document
     .getElementById("imamOffDaySelect")
-    .addEventListener("change", renderImamTab);
+    ?.addEventListener("change", (e) => {
+      const imamId = parseInt(document.getElementById("imamSelect").value, 10);
+      if (isAdminActive() && !isNaN(imamId)) {
+        if (!state.imamLiburDays) state.imamLiburDays = {};
+        state.imamLiburDays[imamId] = parseInt(e.target.value, 10);
+        saveState();
+      }
+      renderImamTab();
+    });
   document
     .getElementById("btnFillImamDefault")
     .addEventListener("click", () => {
@@ -1081,12 +1089,13 @@ function renderImamTab() {
     10,
   );
   const imamObj = imams.find((p) => p.id === imamId) || imams[0];
-  const offDay = parseInt(
-    document.getElementById("imamOffDaySelect").value ||
-      (imamObj?.default_off_day ?? 3),
-    10,
-  );
-
+  const savedOff =
+    state.imamLiburDays && state.imamLiburDays[imamId] !== undefined
+      ? state.imamLiburDays[imamId]
+      : (imamObj?.default_off_day ?? 3);
+  const offDayEl = document.getElementById("imamOffDaySelect");
+  if (offDayEl) offDayEl.value = String(savedOff);
+  const offDay = parseInt(savedOff, 10);
   const editable = canEditImamAttendance();
 
   const accessHintEl = document.getElementById("imamAccessHint");
