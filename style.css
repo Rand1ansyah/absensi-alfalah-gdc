@@ -686,3 +686,43 @@ td.chk-cell.done.active-biweekly {
   transform: translateY(0);
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15);
 }
+
+/* Gaya Sel Libur (L) & Sakelar Mode Klik Marbot */
+td.chk-cell.is-libur {
+  background-color: #fef3c7 !important;
+  color: #b45309;
+  font-weight: 700;
+  font-size: 11px;
+}
+
+.marbot-mode-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  flex-wrap: wrap;
+}
+
+.marbot-mode-btn {
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #334155;
+  transition: all 0.15s ease;
+}
+
+.marbot-mode-btn.active-check {
+  background: #16a34a;
+  border-color: #16a34a;
+  color: #ffffff;
+}
+
+.marbot-mode-btn.active-libur {
+  background: #f59e0b;
+  border-color: #f59e0b;
+  color: #ffffff;
+}

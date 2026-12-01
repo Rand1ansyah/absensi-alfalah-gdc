@@ -508,6 +508,10 @@ async function syncFromSupabase() {
     .from("ops_marbot_checklists")
     .select("*")
     .eq("month_key", mKey);
+  if (!state.marbotLiburDays) state.marbotLiburDays = {};
+  Object.keys(state.marbotLiburDays).forEach((k) => {
+    if (k.startsWith(mKey + "_")) delete state.marbotLiburDays[k];
+  });
   Object.keys(state.marbotChecks).forEach((k) => {
     if (k.startsWith(mKey + "_")) delete state.marbotChecks[k];
   });
@@ -517,6 +521,17 @@ async function syncFromSupabase() {
   if (chk) {
     chk.forEach((r) => {
       if (r.checklist_type === "marbot_daily") {
+        if (
+          r.shift_code === "L" ||
+          String(r.task_ref || "").startsWith("LIBUR_D_")
+        ) {
+          if (r.is_checked) {
+            state.marbotLiburDays[
+              `${r.month_key}_${r.marbot_id}_${r.day_num}`
+            ] = true;
+          }
+          return;
+        }
         const idxStr = String(r.task_ref || "").replace(/^t_/, "");
         const k = `${r.month_key}_${r.marbot_id}_${r.day_num}_${idxStr}_${r.shift_code}`;
         state.marbotChecks[k] = !!r.is_checked;
@@ -527,7 +542,6 @@ async function syncFromSupabase() {
       }
     });
   }
-
   const { data: logs } = await sb
     .from("ops_feedback_logs")
     .select("*")
@@ -1261,6 +1275,59 @@ async function autoFillImamMonth() {
 // =========================================================================
 // TAB 2: CEKLIS MARBOT (ROLING BULANAN)
 // =========================================================================
+let marbotClickMode = "check"; // "check" atau "libur"
+
+function renderMarbotModeSwitcherHtml(editable) {
+  if (!editable) return "";
+  return `
+    <div class="marbot-mode-bar">
+      <span style="font-size:12px;color:#475569;font-weight:600;">Mode Isi:</span>
+      <button type="button" class="marbot-mode-btn ${marbotClickMode === "check" ? "active-check" : ""}" data-set-mb-mode="check">✓ Ceklis Tugas</button>
+      <button type="button" class="marbot-mode-btn ${marbotClickMode === "libur" ? "active-libur" : ""}" data-set-mb-mode="libur">L Tandai Libur (1 Hari)</button>
+    </div>
+  `;
+}
+
+function bindMarbotModeSwitcher(containerEl, rerenderFn) {
+  if (!containerEl) return;
+  containerEl.querySelectorAll("[data-set-mb-mode]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      marbotClickMode = btn.dataset.setMbMode;
+      rerenderFn();
+    });
+  });
+}
+
+async function toggleMarbotLiburCloud(mKey, mbId, dayNum, isLiburVal) {
+  if (!sb) return;
+  const taskRef = `LIBUR_D_${dayNum}`;
+  if (isLiburVal) {
+    await sb.from("ops_marbot_checklists").upsert(
+      {
+        checklist_type: "marbot_daily",
+        month_key: mKey,
+        marbot_id: mbId,
+        day_num: dayNum,
+        shift_code: "L",
+        task_ref: taskRef,
+        is_checked: true,
+      },
+      {
+        onConflict:
+          "checklist_type,month_key,marbot_id,area_key,day_num,shift_code,task_ref",
+      },
+    );
+  } else {
+    await sb
+      .from("ops_marbot_checklists")
+      .delete()
+      .eq("checklist_type", "marbot_daily")
+      .eq("month_key", mKey)
+      .eq("marbot_id", mbId)
+      .eq("day_num", dayNum)
+      .eq("task_ref", taskRef);
+  }
+}
 function renderMarbotTab() {
   const year = state.selectedYear,
     month = state.selectedMonth,
@@ -1285,11 +1352,13 @@ function renderMarbotTab() {
 
   document.getElementById("marbotPeriodLabel").textContent =
     `BULAN ${MONTH_NAMES[month]} ${year} — ${mbObj ? mbObj.name.toUpperCase() : ""}`;
-  document.getElementById("marbotRotationBanner").innerHTML = `
+  const bannerEl = document.getElementById("marbotRotationBanner");
+  bannerEl.innerHTML = `
     <div>Zona Bulan Ini: <strong>${zone.code} — ${zone.title}</strong></div>
     <div>Bulan Depan (${MONTH_NAMES[nextM]}): <strong>${nextZone.code}</strong> • ${accessBadge}</div>
+    ${renderMarbotModeSwitcherHtml(editable)}
   `;
-
+  bindMarbotModeSwitcher(bannerEl, renderMarbotTab);
   const wf = document.getElementById("marbotWeekFilter").value;
   let sDay = 1,
     eDay = days;
@@ -1347,6 +1416,17 @@ function renderMarbotTab() {
       dates.forEach((d) => {
         const isScheduled = isDateActiveForFreq(d, tFreq, tWeekMode);
         ["P", "S"].forEach((sh) => {
+          const liburKey = `${mKey}_${mbId}_${d}`;
+          const isLiburDay = !!(
+            state.marbotLiburDays && state.marbotLiburDays[liburKey]
+          );
+
+          if (isLiburDay) {
+            const cursorStyle = editable ? "" : "cursor: default;";
+            html += `<td class="chk-cell is-libur" style="${cursorStyle}" data-day="${d}" data-libur="1" title="Libur (Klik saat Mode Libur untuk batalkan)">L</td>`;
+            return;
+          }
+
           if (!isScheduled) {
             html += `<td class="chk-cell off-schedule" title="Tidak dijadwalkan pada pekan ini">-</td>`;
             return;
@@ -1387,6 +1467,18 @@ function renderMarbotTab() {
       .forEach((cell) => {
         cell.addEventListener("click", async () => {
           if (!canEditMarbotChecklist()) return;
+          const dNum = parseInt(cell.dataset.day, 10);
+          if (marbotClickMode === "libur") {
+            if (!state.marbotLiburDays) state.marbotLiburDays = {};
+            const liburKey = `${mKey}_${mbId}_${dNum}`;
+            const nextLibur = !state.marbotLiburDays[liburKey];
+            if (nextLibur) state.marbotLiburDays[liburKey] = true;
+            else delete state.marbotLiburDays[liburKey];
+            saveState();
+            renderMarbotTab();
+            await toggleMarbotLiburCloud(mKey, mbId, dNum, nextLibur);
+            return;
+          }
           const k = cell.dataset.k;
           const nextVal = !state.marbotChecks[k];
           state.marbotChecks[k] = nextVal;
@@ -1439,11 +1531,13 @@ function renderAreaTab() {
 
   document.getElementById("areaPeriodLabel").textContent =
     `MASJID AL FALAH GRAND DEPOK CITY — BULAN ${MONTH_NAMES[month]} ${year}`;
-  document.getElementById("areaPicBox").innerHTML = `
+  const areaPicEl = document.getElementById("areaPicBox");
+  areaPicEl.innerHTML = `
     <div><strong>${area.title}</strong> | Penanggung Jawab Bulan Ini: <strong>${pic ? pic.name : "-"}</strong></div>
     <div>Shift: <strong>${shift === "P" ? "Pagi (P)" : "Sore (S)"}</strong> • ${accessBadge}</div>
+    ${renderMarbotModeSwitcherHtml(editable)}
   `;
-
+  bindMarbotModeSwitcher(areaPicEl, renderAreaTab);
   let html = `<thead><tr><th rowspan="2">No</th><th rowspan="2" class="sticky-col">BAGIAN YANG DIBERSIHKAN</th><th colspan="${days}">Tanggal</th></tr><tr>`;
   for (let d = 1; d <= days; d++) html += `<th>${d}</th>`;
   html += `</tr></thead><tbody>`;
@@ -1452,10 +1546,18 @@ function renderAreaTab() {
     const tName = taskObj.name;
     html += `<tr><td>${idx + 1}</td><td class="sticky-col">${tName}</td>`;
     for (let d = 1; d <= days; d++) {
+      const liburKey = `${mKey}_${picId || 0}_${d}`;
+      const isLiburDay = !!(
+        state.marbotLiburDays && state.marbotLiburDays[liburKey]
+      );
+      const cursorStyle = editable ? "" : "cursor: default;";
+      if (isLiburDay) {
+        html += `<td class="chk-cell is-libur" style="${cursorStyle}" data-day="${d}" title="Hari Libur Marbot">L</td>`;
+        continue;
+      }
       const k = `${mKey}_${areaKey}_${shift}_${idx}_${d}`;
       const ch = !!state.areaChecks[k];
-      const cursorStyle = editable ? "" : "cursor: default;";
-      html += `<td class="chk-cell" style="${cursorStyle}" data-k="${k}" data-day="${d}" data-task="${idx}"><span class="chk-box ${ch ? "checked" : ""}">✓</span></td>`;
+      html += `<td class="chk-cell" style="${cursorStyle}" data-k="${k}" data-day="${d}" data-task="${idx}"><span class="chk-box ${ch ? "checked" : ""}"></span></td>`;
     }
     html += `</tr>`;
   });
@@ -1466,6 +1568,18 @@ function renderAreaTab() {
     document.querySelectorAll("#areaTable .chk-cell").forEach((cell) => {
       cell.addEventListener("click", async () => {
         if (!canEditMarbotChecklist()) return;
+        const dNum = parseInt(cell.dataset.day, 10);
+        if (marbotClickMode === "libur") {
+          if (!state.marbotLiburDays) state.marbotLiburDays = {};
+          const liburKey = `${mKey}_${picId || 0}_${dNum}`;
+          const nextLibur = !state.marbotLiburDays[liburKey];
+          if (nextLibur) state.marbotLiburDays[liburKey] = true;
+          else delete state.marbotLiburDays[liburKey];
+          saveState();
+          renderAreaTab();
+          if (picId) await toggleMarbotLiburCloud(mKey, picId, dNum, nextLibur);
+          return;
+        }
         const k = cell.dataset.k;
         const nextVal = !state.areaChecks[k];
         state.areaChecks[k] = nextVal;
