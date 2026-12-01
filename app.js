@@ -474,6 +474,7 @@ async function pushAdminConfigToSupabase() {
       rollingOffset: state.rollingOffset || 0,
       customZones: state.customZones || null,
       customAreas: state.customAreas || null,
+      imamLiburDays: state.imamLiburDays || {},
       updatedAt: new Date().toISOString(),
     });
     await sb
@@ -568,13 +569,25 @@ async function syncFromSupabase() {
           }
           return;
         }
-        const idxStr = String(r.task_ref || "").replace(/^t_/, "");
+        const rawRef = String(r.task_ref || "");
+        const isCrossRef = rawRef.startsWith("CROSS__");
+        const idxStr = rawRef.replace(/^CROSS__/, "").replace(/^t_/, "");
         const k = `${r.month_key}_${r.marbot_id}_${r.day_num}_${idxStr}_${r.shift_code}`;
-        state.marbotChecks[k] = !!r.is_checked;
+        if (isCrossRef) {
+          state.marbotChecks[k] = "cross";
+        } else if (r.is_checked) {
+          state.marbotChecks[k] = true;
+        }
       } else if (r.checklist_type === "area_monthly") {
-        const idxStr = String(r.task_ref || "").replace(/^area_/, "");
+        const rawRef = String(r.task_ref || "");
+        const isCrossRef = rawRef.startsWith("CROSS__");
+        const idxStr = rawRef.replace(/^CROSS__/, "").replace(/^area_/, "");
         const k = `${r.month_key}_${r.area_key}_${r.shift_code}_${idxStr}_${r.day_num}`;
-        state.areaChecks[k] = !!r.is_checked;
+        if (isCrossRef) {
+          state.areaChecks[k] = "cross";
+        } else if (r.is_checked) {
+          state.areaChecks[k] = true;
+        }
       }
     });
   }
@@ -596,6 +609,9 @@ async function syncFromSupabase() {
         }
         if (parsed.customAreas) {
           state.customAreas = parsed.customAreas;
+        }
+        if (parsed.imamLiburDays) {
+          state.imamLiburDays = parsed.imamLiburDays;
         }
       } catch (e) {
         console.warn("Gagal membaca konfigurasi admin:", e);
@@ -1016,6 +1032,9 @@ function applyRoleMode() {
   document.querySelectorAll(".admin-only").forEach((el) => {
     el.style.display = isAdminActive() ? "" : "none";
   });
+  if (!isAdminActive() && marbotClickMode === "cross") {
+    marbotClickMode = "check";
+  }
 }
 
 function renderAll() {
@@ -1336,15 +1355,18 @@ let marbotClickMode = "check"; // "check" atau "libur"
 
 function renderMarbotModeSwitcherHtml(editable) {
   if (!editable) return "";
+  const crossBtnHtml = isAdminActive()
+    ? `<button type="button" class="marbot-mode-btn ${marbotClickMode === "cross" ? "active-cross" : ""}" data-set-mb-mode="cross">✗ Silang Merah (Tidak Dikerjakan)</button>`
+    : "";
   return `
     <div class="marbot-mode-bar">
       <span style="font-size:12px;color:#475569;font-weight:600;">Mode Isi:</span>
       <button type="button" class="marbot-mode-btn ${marbotClickMode === "check" ? "active-check" : ""}" data-set-mb-mode="check">✓ Ceklis Tugas</button>
       <button type="button" class="marbot-mode-btn ${marbotClickMode === "libur" ? "active-libur" : ""}" data-set-mb-mode="libur">L Tandai Libur (1 Hari)</button>
+      ${crossBtnHtml}
     </div>
   `;
 }
-
 function bindMarbotModeSwitcher(containerEl, rerenderFn) {
   if (!containerEl) return;
   containerEl.querySelectorAll("[data-set-mb-mode]").forEach((btn) => {
@@ -1489,19 +1511,28 @@ function renderMarbotTab() {
             return;
           }
           const k = `${mKey}_${mbId}_${d}_${tIdx}_${sh}`;
-          const checked = !!state.marbotChecks[k];
+          const cellVal = state.marbotChecks[k];
+          const isCross = cellVal === "cross";
+          const checked = cellVal === true;
           total++;
           if (checked) done++;
-          const cursorStyle = editable ? "" : "cursor: default;";
-          const activeColor =
-            tFreq === "weekly"
-              ? "active-weekly"
-              : tFreq === "biweekly" || tFreq === "biweekly_even"
-                ? "active-biweekly"
-                : "";
-          html += `<td class="chk-cell ${checked ? "done" : ""} ${activeColor}" style="${cursorStyle}" data-k="${k}" data-day="${d}" data-shift="${sh}" data-task="${tIdx}">
-                <span class="chk-box ${checked ? "checked" : ""}"></span>
-              </td>`;
+
+          if (isCross) {
+            const lockTitle = isAdminActive()
+              ? "Silang Merah Admin (Klik saat Mode Silang Merah untuk batalkan)"
+              : "Terkunci oleh Admin (Tidak dikerjakan)";
+            const cursorStyle = isAdminActive() ? "" : "cursor: not-allowed;";
+            html += `<td class="chk-cell is-cross" style="${cursorStyle}" data-k="${k}" data-day="${d}" data-shift="${sh}" data-task="${tIdx}" title="${lockTitle}">✗</td>`;
+          } else {
+            const cursorStyle = editable ? "" : "cursor: default;";
+            const activeColor =
+              tFreq === "weekly"
+                ? "weekly"
+                : tFreq === "biweekly" || tFreq === "biweekly_even"
+                  ? "biweekly"
+                  : "";
+            html += `<td class="chk-cell" style="${cursorStyle}" data-k="${k}" data-day="${d}" data-shift="${sh}" data-task="${tIdx}"><span class="chk-box ${activeColor} ${checked ? "checked" : ""}"></span></td>`;
+          }
         });
       });
       html += `</tr>`;
@@ -1537,11 +1568,29 @@ function renderMarbotTab() {
             return;
           }
           const k = cell.dataset.k;
-          const nextVal = !state.marbotChecks[k];
-          state.marbotChecks[k] = nextVal;
+          if (state.marbotChecks[k] === "cross" && !isAdminActive()) {
+            alert(
+              "Bagian pekerjaan ini telah dikunci (Silang Merah) oleh Admin dan tidak dapat diubah.",
+            );
+            return;
+          }
+
+          let nextVal;
+          if (isAdminActive() && marbotClickMode === "cross") {
+            nextVal = state.marbotChecks[k] === "cross" ? false : "cross";
+          } else {
+            nextVal = state.marbotChecks[k] === true ? false : true;
+          }
+
+          if (nextVal) {
+            state.marbotChecks[k] = nextVal;
+          } else {
+            delete state.marbotChecks[k];
+          }
           saveState();
           renderMarbotTab();
           if (sb) {
+            const isCrossVal = nextVal === "cross";
             await sb.from("ops_marbot_checklists").upsert(
               {
                 checklist_type: "marbot_daily",
@@ -1550,8 +1599,10 @@ function renderMarbotTab() {
                 area_key: zone.id,
                 day_num: parseInt(cell.dataset.day, 10),
                 shift_code: cell.dataset.shift,
-                task_ref: `t_${cell.dataset.task}`,
-                is_checked: nextVal,
+                task_ref: isCrossVal
+                  ? `CROSS__t_${cell.dataset.task}`
+                  : `t_${cell.dataset.task}`,
+                is_checked: nextVal === true,
                 updated_at: new Date().toISOString(),
               },
               {
@@ -1559,6 +1610,19 @@ function renderMarbotTab() {
                   "checklist_type,month_key,marbot_id,area_key,day_num,shift_code,task_ref",
               },
             );
+            // Bersihkan baris lawan (antara normal dan CROSS__) agar tidak bentrok
+            const oppositeRef = isCrossVal
+              ? `t_${cell.dataset.task}`
+              : `CROSS__t_${cell.dataset.task}`;
+            await sb
+              .from("ops_marbot_checklists")
+              .delete()
+              .eq("checklist_type", "marbot_daily")
+              .eq("month_key", mKey)
+              .eq("marbot_id", mbId)
+              .eq("day_num", parseInt(cell.dataset.day, 10))
+              .eq("shift_code", cell.dataset.shift)
+              .eq("task_ref", oppositeRef);
           }
         });
       });
@@ -1613,8 +1677,19 @@ function renderAreaTab() {
         continue;
       }
       const k = `${mKey}_${areaKey}_${shift}_${idx}_${d}`;
-      const ch = !!state.areaChecks[k];
-      html += `<td class="chk-cell" style="${cursorStyle}" data-k="${k}" data-day="${d}" data-task="${idx}"><span class="chk-box ${ch ? "checked" : ""}"></span></td>`;
+      const cellVal = state.areaChecks[k];
+      const isCross = cellVal === "cross";
+      const ch = cellVal === true;
+
+      if (isCross) {
+        const lockTitle = isAdminActive()
+          ? "Silang Merah Admin (Klik saat Mode Silang Merah untuk batalkan)"
+          : "Terkunci oleh Admin (Tidak dikerjakan)";
+        const lockCursor = isAdminActive() ? "" : "cursor: not-allowed;";
+        html += `<td class="chk-cell is-cross" style="${lockCursor}" data-k="${k}" data-day="${d}" data-task="${idx}" title="${lockTitle}">✗</td>`;
+      } else {
+        html += `<td class="chk-cell" style="${cursorStyle}" data-k="${k}" data-day="${d}" data-task="${idx}"><span class="chk-box ${ch ? "checked" : ""}"></span></td>`;
+      }
     }
     html += `</tr>`;
   });
@@ -1638,11 +1713,29 @@ function renderAreaTab() {
           return;
         }
         const k = cell.dataset.k;
-        const nextVal = !state.areaChecks[k];
-        state.areaChecks[k] = nextVal;
+        if (state.areaChecks[k] === "cross" && !isAdminActive()) {
+          alert(
+            "Bagian pekerjaan ini telah dikunci (Silang Merah) oleh Admin dan tidak dapat diubah.",
+          );
+          return;
+        }
+
+        let nextVal;
+        if (isAdminActive() && marbotClickMode === "cross") {
+          nextVal = state.areaChecks[k] === "cross" ? false : "cross";
+        } else {
+          nextVal = state.areaChecks[k] === true ? false : true;
+        }
+
+        if (nextVal) {
+          state.areaChecks[k] = nextVal;
+        } else {
+          delete state.areaChecks[k];
+        }
         saveState();
         renderAreaTab();
         if (sb) {
+          const isCrossVal = nextVal === "cross";
           await sb.from("ops_marbot_checklists").upsert(
             {
               checklist_type: "area_monthly",
@@ -1651,8 +1744,10 @@ function renderAreaTab() {
               area_key: areaKey,
               day_num: parseInt(cell.dataset.day, 10),
               shift_code: shift,
-              task_ref: `area_${cell.dataset.task}`,
-              is_checked: nextVal,
+              task_ref: isCrossVal
+                ? `CROSS__area_${cell.dataset.task}`
+                : `area_${cell.dataset.task}`,
+              is_checked: nextVal === true,
               updated_at: new Date().toISOString(),
             },
             {
@@ -1660,6 +1755,18 @@ function renderAreaTab() {
                 "checklist_type,month_key,marbot_id,area_key,day_num,shift_code,task_ref",
             },
           );
+          const oppositeRef = isCrossVal
+            ? `area_${cell.dataset.task}`
+            : `CROSS__area_${cell.dataset.task}`;
+          await sb
+            .from("ops_marbot_checklists")
+            .delete()
+            .eq("checklist_type", "area_monthly")
+            .eq("month_key", mKey)
+            .eq("area_key", areaKey)
+            .eq("day_num", parseInt(cell.dataset.day, 10))
+            .eq("shift_code", shift)
+            .eq("task_ref", oppositeRef);
         }
       });
     });

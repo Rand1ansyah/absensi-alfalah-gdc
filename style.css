@@ -726,3 +726,17 @@ td.chk-cell.is-libur {
   border-color: #f59e0b;
   color: #ffffff;
 }
+
+/* Tampilan Silang Merah (✗) Khusus Admin pada Ceklis Marbot & Per Bagian */
+td.chk-cell.is-cross {
+  background-color: #fee2e2 !important;
+  color: #dc2626 !important;
+  font-weight: 800;
+  font-size: 13px;
+}
+
+.marbot-mode-btn.active-cross {
+  background: #dc2626;
+  border-color: #dc2626;
+  color: #ffffff;
+}
