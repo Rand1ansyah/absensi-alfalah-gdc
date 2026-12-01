@@ -374,6 +374,8 @@ function loadState() {
         parsed.roleMode = "viewer";
         parsed.adminUnlocked = false;
       }
+      state.selectedMonth = new Date().getMonth();
+      state.selectedYear = new Date().getFullYear();
       return { ...DEFAULT_STATE, ...parsed };
     }
   } catch (e) {
