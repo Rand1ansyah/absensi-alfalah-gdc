@@ -316,8 +316,8 @@ const DEFAULT_STATE = {
   adminUnlocked: false,
   imamUnlocked: false,
   marbotUnlocked: false,
-  selectedMonth: 10, // November
-  selectedYear: 2026,
+  selectedMonth: new Date().getMonth(),
+  selectedYear: new Date().getFullYear(),
   personnel: [
     {
       id: 1,
