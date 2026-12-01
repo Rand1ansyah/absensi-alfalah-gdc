@@ -488,6 +488,9 @@ async function syncFromSupabase() {
     .from("ops_imam_attendance")
     .select("*")
     .eq("month_key", mKey);
+  Object.keys(state.imamRecords).forEach((k) => {
+    if (k.startsWith(mKey + "_")) delete state.imamRecords[k];
+  });
   if (att) {
     att.forEach((r) => {
       const k = `${r.month_key}_${r.imam_id}_${r.day_num}_${r.prayer_code}`;
@@ -505,6 +508,12 @@ async function syncFromSupabase() {
     .from("ops_marbot_checklists")
     .select("*")
     .eq("month_key", mKey);
+  Object.keys(state.marbotChecks).forEach((k) => {
+    if (k.startsWith(mKey + "_")) delete state.marbotChecks[k];
+  });
+  Object.keys(state.areaChecks).forEach((k) => {
+    if (k.startsWith(mKey + "_")) delete state.areaChecks[k];
+  });
   if (chk) {
     chk.forEach((r) => {
       if (r.checklist_type === "marbot_daily") {
