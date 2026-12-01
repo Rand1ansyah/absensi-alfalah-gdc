@@ -655,9 +655,22 @@ document.addEventListener("DOMContentLoaded", () => {
     renderAll();
   });
 
-  document
-    .getElementById("btnRefreshCloud")
-    .addEventListener("click", syncFromSupabase);
+  const btnSync = document.getElementById("btnRefreshCloud");
+  if (btnSync) {
+    btnSync.addEventListener("click", async () => {
+      btnSync.textContent = "Menyinkronkan...";
+      btnSync.disabled = true;
+      try {
+        await syncFromSupabase();
+        alert("✅ Data berhasil disinkronkan dengan Cloud!");
+      } catch (err) {
+        alert("❌ Gagal sinkron ke Cloud: " + (err?.message || err));
+      } finally {
+        btnSync.textContent = "Sinkron Cloud";
+        btnSync.disabled = false;
+      }
+    });
+  }
   document
     .getElementById("imamSelect")
     .addEventListener("change", renderImamTab);

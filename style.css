@@ -638,3 +638,51 @@ td.chk-cell.done.active-weekly,
 td.chk-cell.done.active-biweekly {
   background-color: #dcfce7;
 }
+
+/* Efek Hover & Klik Interaktif untuk Tombol Header (Sinkron Cloud & Cetak/PDF) */
+.app-header .btn,
+#btnRefreshCloud {
+  transition: all 0.2s ease;
+  cursor: pointer;
+  background-color: #c807f4 !important;
+}
+
+#btnRefreshCloud:hover {
+  background-color: #e1f623 !important;
+  color: #080000 !important;
+  border-color: #ffffff !important;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+}
+
+#btnRefreshCloud:active {
+  transform: translateY(0);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15);
+}
+
+.app-header .btn-accent:hover {
+  filter: brightness(1.08);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+}
+
+/* ... existing code ... */
+.app-header .btn-accent:hover {
+  filter: brightness(1.08);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+}
+​/* Efek Hover & Klik untuk Tombol Cetak / PDF dan semua tombol di Header */
+.app-header .action-buttons .btn:hover,
+.app-header button:hover {
+  filter: brightness(1.12);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+  background-color: #e1f623 !important;
+  color: #040404 !important;
+}
+​.app-header .action-buttons .btn:active,
+.app-header button:active {
+  transform: translateY(0);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15);
+}
