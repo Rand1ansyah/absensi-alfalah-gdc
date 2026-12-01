@@ -1,9 +1,9 @@
-// =========================================================================
-// KONFIGURASI SUPABASE — ISI URL & ANON KEY PROJECT MASJID AL-FALAH OPERASIONAL
-// =========================================================================
 const SUPABASE_URL = "https://hthqbbdghgntvlypmslh.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_t-fLfs6IvFIzklwhGBOejw_MU69u312";
-const PENGURUS_PIN = "1234";
+
+const ADMIN_PIN = "1234"; // PIN khusus Admin (Kontrol Penuh)
+const IMAM_PIN = "2468"; // PIN khusus Imam untuk mengisi absensi
+const MARBOT_PIN = "1357"; // PIN khusus Marbot untuk mengisi ceklis kerja
 
 const sb =
   window.supabase && SUPABASE_ANON_KEY !== "ISI_ANON_PUBLIC_KEY_ANDA_DI_SINI"
@@ -42,29 +42,38 @@ const PRAYER_TIMES = [
   { code: "I", name: "Isya" },
 ];
 
-const ZONES = [
+const DEFAULT_ZONES = [
   {
     id: "ZONA_A",
     code: "Zona A",
     title: "Lantai 1 Dalam, Karpet, Mukenah/Sarung & Kamar Mandi",
     dailyBase: [
-      "Membersihkan Kamar Mandi",
-      "Membersihkan Lantai 1, Mukenah, Sarung & Al-Qur'an",
-      "Membersihkan Lantai 1 Bagian Selatan",
-      "Membersihkan Lantai 1 Setengah Bagian Timur",
+      { name: "Membersihkan Kamar Mandi", freq: "daily" },
+      {
+        name: "Membersihkan Lantai 1, Mukenah, Sarung & Al-Qur'an",
+        freq: "daily",
+      },
+      { name: "Membersihkan Lantai 1 Bagian Selatan", freq: "daily" },
+      { name: "Membersihkan Lantai 1 Setengah Bagian Timur", freq: "daily" },
     ],
     extraByDay: {
-      1: ["Vacuum Lantai 1", "Membersihkan Kaca Lantai 1"],
-      2: ["Membersihkan Kaca Pintu Lantai 2"],
-      3: ["Vacuum Lantai 1", "Membersihkan Gudang"],
-      4: ["Membersihkan Ornamen Lantai 1"],
-      5: ["Vacuum Lantai 1"],
-      6: ["Membersihkan Kipas Angin"],
+      1: [
+        { name: "Vacuum Lantai 1", freq: "weekly" },
+        { name: "Membersihkan Kaca Lantai 1", freq: "weekly" },
+      ],
+      2: [{ name: "Membersihkan Kaca Pintu Lantai 2", freq: "weekly" }],
+      3: [
+        { name: "Vacuum Lantai 1", freq: "weekly" },
+        { name: "Membersihkan Gudang", freq: "biweekly" },
+      ],
+      4: [{ name: "Membersihkan Ornamen Lantai 1", freq: "biweekly" }],
+      5: [{ name: "Vacuum Lantai 1", freq: "weekly" }],
+      6: [{ name: "Membersihkan Kipas Angin", freq: "biweekly" }],
       0: [
-        "Menyiapkan Kajian Subuh Ikhwan",
-        "Menyiapkan Kajian Magrib Ikhwan",
-        "Membersihkan dan Memangkas Tanaman Hias",
-        "Membersihkan Mihrab Imam",
+        { name: "Menyiapkan Kajian Subuh Ikhwan", freq: "weekly" },
+        { name: "Menyiapkan Kajian Magrib Ikhwan", freq: "weekly" },
+        { name: "Membersihkan dan Memangkas Tanaman Hias", freq: "weekly" },
+        { name: "Membersihkan Mihrab Imam", freq: "weekly" },
       ],
     },
   },
@@ -73,27 +82,30 @@ const ZONES = [
     code: "Zona B",
     title: "Lantai 2, Teras Utara, Kaca Pembatas & Kamar Mandi",
     dailyBase: [
-      "Membersihkan Kamar Mandi",
-      "Membersihkan Lantai 2",
-      "Membersihkan Lantai 1 Bagian Teras Utara",
-      "Membersihkan Lantai 1 Setengah Bagian Timur",
+      { name: "Membersihkan Kamar Mandi", freq: "daily" },
+      { name: "Membersihkan Lantai 2", freq: "daily" },
+      { name: "Membersihkan Lantai 1 Bagian Teras Utara", freq: "daily" },
+      { name: "Membersihkan Lantai 1 Setengah Bagian Timur", freq: "daily" },
     ],
     extraByDay: {
-      1: ["Membersihkan Kaca Lantai 1"],
+      1: [{ name: "Membersihkan Kaca Lantai 1", freq: "weekly" }],
       2: [
-        "Membersihkan Kaca Pintu Lantai 2",
-        "Membersihkan Kaca Depan Pembatas",
+        { name: "Membersihkan Kaca Pintu Lantai 2", freq: "weekly" },
+        { name: "Membersihkan Kaca Depan Pembatas", freq: "weekly" },
       ],
-      3: ["Membersihkan Gudang"],
-      4: ["Membersihkan Ornamen Lantai 1", "Membersihkan Kaca Depan Pembatas"],
-      5: ["Membersihkan Kaca Depan Pembatas"],
-      6: ["Membersihkan Kipas Angin"],
+      3: [{ name: "Membersihkan Gudang", freq: "biweekly" }],
+      4: [
+        { name: "Membersihkan Ornamen Lantai 1", freq: "biweekly" },
+        { name: "Membersihkan Kaca Depan Pembatas", freq: "weekly" },
+      ],
+      5: [{ name: "Membersihkan Kaca Depan Pembatas", freq: "weekly" }],
+      6: [{ name: "Membersihkan Kipas Angin", freq: "biweekly" }],
       0: [
-        "Membersihkan Kaca Depan Pembatas",
-        "Menyiapkan Kajian Subuh Ikhwan",
-        "Menyiapkan Kajian Magrib Ikhwan",
-        "Membersihkan dan Memangkas Tanaman Hias",
-        "Membersihkan Mihrab Imam",
+        { name: "Membersihkan Kaca Depan Pembatas", freq: "weekly" },
+        { name: "Menyiapkan Kajian Subuh Ikhwan", freq: "weekly" },
+        { name: "Menyiapkan Kajian Magrib Ikhwan", freq: "weekly" },
+        { name: "Membersihkan dan Memangkas Tanaman Hias", freq: "weekly" },
+        { name: "Membersihkan Mihrab Imam", freq: "weekly" },
       ],
     },
   },
@@ -102,122 +114,207 @@ const ZONES = [
     code: "Zona C",
     title: "Taman (Utara, Selatan, Timur), Halaman Luar & Kamar Mandi",
     dailyBase: [
-      "Membersihkan Kamar Mandi",
-      "Membersihkan Taman Bagian Utara",
-      "Membersihkan Taman Bagian Selatan",
-      "Membersihkan Taman Bagian Timur",
-      "Membersihkan Halaman / Taman Luar Bagian Utara",
+      { name: "Membersihkan Kamar Mandi", freq: "daily" },
+      { name: "Membersihkan Taman Bagian Utara", freq: "daily" },
+      { name: "Membersihkan Taman Bagian Selatan", freq: "daily" },
+      { name: "Membersihkan Taman Bagian Timur", freq: "daily" },
+      {
+        name: "Membersihkan Halaman / Taman Luar Bagian Utara",
+        freq: "daily",
+      },
     ],
     extraByDay: {
-      1: ["Membersihkan Kaca Lantai 1"],
-      2: ["Membersihkan Kaca Pintu Lantai 2"],
-      3: ["Membersihkan Gudang"],
-      4: ["Membersihkan Ornamen Lantai 1"],
+      1: [{ name: "Membersihkan Kaca Lantai 1", freq: "weekly" }],
+      2: [{ name: "Membersihkan Kaca Pintu Lantai 2", freq: "weekly" }],
+      3: [{ name: "Membersihkan Gudang", freq: "biweekly" }],
+      4: [{ name: "Membersihkan Ornamen Lantai 1", freq: "biweekly" }],
       5: [],
-      6: ["Membersihkan Kipas Angin"],
+      6: [{ name: "Membersihkan Kipas Angin", freq: "biweekly" }],
       0: [
-        "Menyiapkan Kajian Subuh Ikhwan",
-        "Menyiapkan Kajian Magrib Ikhwan",
-        "Membersihkan dan Memangkas Tanaman Hias",
-        "Membersihkan Mihrab Imam",
+        { name: "Menyiapkan Kajian Subuh Ikhwan", freq: "weekly" },
+        { name: "Menyiapkan Kajian Magrib Ikhwan", freq: "weekly" },
+        { name: "Membersihkan dan Memangkas Tanaman Hias", freq: "weekly" },
+        { name: "Membersihkan Mihrab Imam", freq: "weekly" },
       ],
     },
   },
 ];
 
-const AREA_CHECKLISTS = {
+const DEFAULT_AREA_CHECKLISTS = {
   lantai1: {
     title: "Lantai 1 Bagian Dalam",
     zoneId: "ZONA_A",
     tasks: [
-      "Membersihkan Mihrab Imam",
-      "Menyapu Mihrab Imam",
-      "Mengepel Mihrab Imam",
-      "Merapihkan Bagian Belakang Mihrab Imam",
-      "Membersihkan Mimbar Khatib",
-      "Membersihkan Debu-debu di sekitar Mic Wireless",
-      "Menyapu Bagian Dalam Lantai 1",
-      "Mengepel Bagian Dalam Lantai 1",
-      "Vacuum Karpet",
-      "Merapihkan Mukenah",
-      "Merapihkan Sarung",
-      "Merapihkan Lemari Buku Bacaan",
-      "Merapihkan Al-Qur'an",
-      "Merapihkan Buku Bacaan",
-      "Merapihkan Sutrah",
-      "Menyapu Lantai Teras Kiri (Selatan) Luar",
-      "Mengepel Lantai Teras Kiri (Selatan) Luar",
-      "Membersihkan Sampah di Sela-sela Pilar Luar",
+      { name: "Membersihkan Mihrab Imam", freq: "daily" },
+      { name: "Menyapu Mihrab Imam", freq: "daily" },
+      { name: "Mengepel Mihrab Imam", freq: "daily" },
+      { name: "Merapihkan Bagian Belakang Mihrab Imam", freq: "daily" },
+      { name: "Membersihkan Mimbar Khatib", freq: "weekly" },
+      { name: "Membersihkan Debu-debu di sekitar Mic Wireless", freq: "daily" },
+      { name: "Menyapu Bagian Dalam Lantai 1", freq: "daily" },
+      { name: "Mengepel Bagian Dalam Lantai 1", freq: "daily" },
+      { name: "Vacuum Karpet", freq: "weekly" },
+      { name: "Merapihkan Mukenah", freq: "daily" },
+      { name: "Merapihkan Sarung", freq: "daily" },
+      { name: "Merapihkan Lemari Buku Bacaan", freq: "weekly" },
+      { name: "Merapihkan Al-Qur'an", freq: "daily" },
+      { name: "Merapihkan Buku Bacaan", freq: "daily" },
+      { name: "Merapihkan Sutrah", freq: "daily" },
+      { name: "Menyapu Lantai Teras Kiri (Selatan) Luar", freq: "daily" },
+      { name: "Mengepel Lantai Teras Kiri (Selatan) Luar", freq: "daily" },
+      { name: "Membersihkan Sampah di Sela-sela Pilar Luar", freq: "daily" },
     ],
   },
   lantai2: {
     title: "Lantai 2 Bagian Dalam",
     zoneId: "ZONA_B",
     tasks: [
-      "Menyapu Lantai",
-      "Mengepel Lantai",
-      "Membersihkan Stainless Pembatas Lantai 2",
-      "Membersihkan Kaca Pembatas",
-      "Membersihkan Debu-debu di sekitar Jendela",
-      "Menyapu Bagian Tangga Lantai 2",
-      "Mengepel Bagian Tangga Lantai 2",
-      "Merapihkan Al-Qur'an",
-      "Merapihkan Buku Bacaan",
-      "Menyapu Lantai Teras Kanan (Utara) Luar",
-      "Mengepel Lantai Teras Kanan (Utara) Luar",
-      "Membersihkan Sampah di Sela-sela Pilar Luar",
-      "Menyapu Bagian Luar Lantai 2",
+      { name: "Menyapu Lantai", freq: "daily" },
+      { name: "Mengepel Lantai", freq: "daily" },
+      { name: "Membersihkan Stainless Pembatas Lantai 2", freq: "weekly" },
+      { name: "Membersihkan Kaca Pembatas", freq: "weekly" },
+      { name: "Membersihkan Debu-debu di sekitar Jendela", freq: "weekly" },
+      { name: "Menyapu Bagian Tangga Lantai 2", freq: "daily" },
+      { name: "Mengepel Bagian Tangga Lantai 2", freq: "daily" },
+      { name: "Merapihkan Al-Qur'an", freq: "daily" },
+      { name: "Merapihkan Buku Bacaan", freq: "daily" },
+      { name: "Menyapu Lantai Teras Kanan (Utara) Luar", freq: "daily" },
+      { name: "Mengepel Lantai Teras Kanan (Utara) Luar", freq: "daily" },
+      { name: "Membersihkan Sampah di Sela-sela Pilar Luar", freq: "daily" },
+      { name: "Menyapu Bagian Luar Lantai 2", freq: "daily" },
     ],
   },
   taman: {
     title: "Bagian Taman",
     zoneId: "ZONA_C",
     tasks: [
-      "Menyapu Halaman Bagian Dalam Masjid",
-      "Mencabuti Rumput Liar di Sekitar Parkir",
-      "Membersihkan Tempat Sampah",
-      "Mencabuti Rumput Liar di Sekitar Tanaman Pagar dan Hias",
-      "Merapihkan Tempat Sampah",
-      "Menyiram Tanaman Hias dan Pagar",
-      "Menyapu Halaman Bagian Luar Masjid",
-      "Membersihkan Tempat Wudhu Luar",
+      { name: "Menyapu Halaman Bagian Dalam Masjid", freq: "daily" },
+      { name: "Mencabuti Rumput Liar di Sekitar Parkir", freq: "weekly" },
+      { name: "Membersihkan Tempat Sampah", freq: "daily" },
+      {
+        name: "Mencabuti Rumput Liar di Sekitar Tanaman Pagar dan Hias",
+        freq: "weekly",
+      },
+      { name: "Merapihkan Tempat Sampah", freq: "daily" },
+      { name: "Menyiram Tanaman Hias dan Pagar", freq: "daily" },
+      { name: "Menyapu Halaman Bagian Luar Masjid", freq: "daily" },
+      { name: "Membersihkan Tempat Wudhu Luar", freq: "daily" },
     ],
   },
   km_akhwat: {
     title: "Bagian Kamar Mandi Akhwat (PR)",
     zoneId: "ZONA_B",
     tasks: [
-      "Membuang Sampah",
-      "Membersihkan Kaca / Cermin",
-      "Membersihkan Kloset (Tempat Buang Air Besar)",
-      "Mengisi Sabun (Apabila Habis)",
-      "Membersihkan Dinding WC",
-      "Menyikat Lantai WC dan Tempat Wudhu",
-      "Membersihkan Kipas dalam Kamar Mandi",
+      { name: "Membuang Sampah", freq: "daily" },
+      { name: "Membersihkan Kaca / Cermin", freq: "daily" },
+      { name: "Membersihkan Kloset (Tempat Buang Air Besar)", freq: "daily" },
+      { name: "Mengisi Sabun (Apabila Habis)", freq: "daily" },
+      { name: "Membersihkan Dinding WC", freq: "weekly" },
+      { name: "Menyikat Lantai WC dan Tempat Wudhu", freq: "daily" },
+      { name: "Membersihkan Kipas dalam Kamar Mandi", freq: "biweekly" },
     ],
   },
   km_ikhwan: {
     title: "Bagian Kamar Mandi Ikhwan (LK)",
     zoneId: "ZONA_A",
     tasks: [
-      "Membuang Sampah",
-      "Membersihkan Kaca / Cermin",
-      "Membersihkan Kloset (Tempat Buang Air Besar)",
-      "Mengisi Sabun (Apabila Habis)",
-      "Membersihkan Dinding WC",
-      "Menyikat Lantai WC dan Tempat Wudhu",
-      "Membersihkan / Menyikat Urinoir",
-      "Mengganti Air Tanaman Air",
-      "Membersihkan Kipas dalam Kamar Mandi",
-      "Membersihkan Jendela / Ventilasi Tempat Wudhu",
+      { name: "Membuang Sampah", freq: "daily" },
+      { name: "Membersihkan Kaca / Cermin", freq: "daily" },
+      { name: "Membersihkan Kloset (Tempat Buang Air Besar)", freq: "daily" },
+      { name: "Mengisi Sabun (Apabila Habis)", freq: "daily" },
+      { name: "Membersihkan Dinding WC", freq: "weekly" },
+      { name: "Menyikat Lantai WC dan Tempat Wudhu", freq: "daily" },
+      { name: "Membersihkan / Menyikat Urinoir", freq: "daily" },
+      { name: "Mengganti Air Tanaman Air", freq: "weekly" },
+      { name: "Membersihkan Kipas dalam Kamar Mandi", freq: "biweekly" },
+      {
+        name: "Membersihkan Jendela / Ventilasi Tempat Wudhu",
+        freq: "biweekly",
+      },
     ],
   },
 };
 
+function normalizeTaskItem(item, fallbackFreq = "daily") {
+  if (typeof item === "string") {
+    return { name: item, freq: fallbackFreq };
+  }
+  return {
+    name: item?.name || "",
+    freq: item?.freq || fallbackFreq,
+  };
+}
+
+function getZonesConfig() {
+  const source =
+    state.customZones && Array.isArray(state.customZones)
+      ? state.customZones
+      : DEFAULT_ZONES;
+  return source.map((z) => {
+    const extra = {};
+    for (let d = 0; d <= 6; d++) {
+      extra[d] = (z.extraByDay?.[d] || []).map((t) =>
+        normalizeTaskItem(t, "weekly"),
+      );
+    }
+    return {
+      ...z,
+      dailyBase: (z.dailyBase || []).map((t) => normalizeTaskItem(t, "daily")),
+      extraByDay: extra,
+    };
+  });
+}
+
+function getAreaChecklistsConfig() {
+  const source = state.customAreas || DEFAULT_AREA_CHECKLISTS;
+  const result = {};
+  Object.keys(DEFAULT_AREA_CHECKLISTS).forEach((key) => {
+    const base = source[key] || DEFAULT_AREA_CHECKLISTS[key];
+    result[key] = {
+      ...base,
+      tasks: (base.tasks || []).map((t) => normalizeTaskItem(t, "daily")),
+    };
+  });
+  return result;
+}
+
+function getFreqBadgeHtml(freq) {
+  if (freq === "weekly") {
+    return `<span class="freq-badge freq-weekly">Per 1 Pekan</span>`;
+  }
+  if (freq === "biweekly") {
+    return `<span class="freq-badge freq-biweekly">Per 2 Pekan (Pekan 1 &amp; 3)</span>`;
+  }
+  if (freq === "biweekly_even") {
+    return `<span class="freq-badge freq-biweekly">Per 2 Pekan (Pekan 2 &amp; 4)</span>`;
+  }
+  return `<span class="freq-badge freq-daily">Harian</span>`;
+}
+
+function isDateActiveForFreq(dayNum, freq, weekMode = "auto") {
+  if (!freq || freq === "daily") return true;
+  const weekOfMonth = Math.ceil(dayNum / 7); // 1..5
+
+  // Jika admin memilih pekan manual (1, 2, 3, 4, atau 5)
+  if (weekMode && weekMode !== "auto") {
+    return weekOfMonth === parseInt(weekMode, 10);
+  }
+
+  // Jika mode Otomatis
+  if (freq === "biweekly") {
+    return weekOfMonth % 2 === 1; // Pekan 1, 3, 5
+  }
+  if (freq === "biweekly_even") {
+    return weekOfMonth % 2 === 0; // Pekan 2, 4
+  }
+  return true; // weekly
+}
 const STORAGE_KEY = "alfalah_ops_gdc_v2";
 const DEFAULT_STATE = {
-  roleMode: "pengurus",
-  pengurusUnlocked: true,
+  roleMode: "viewer", // Default: Pengurus / Jama'ah (Lihat Saja)
+  adminUnlocked: false,
+  imamUnlocked: false,
+  marbotUnlocked: false,
   selectedMonth: 10, // November
   selectedYear: 2026,
   personnel: [
@@ -256,9 +353,12 @@ const DEFAULT_STATE = {
   ],
   imamRecords: {},
   imamNotes: {},
+  imamIzinReasons: {},
   marbotChecks: {},
   areaChecks: {},
   customRotations: {},
+  customZones: null,
+  customAreas: null,
   feedbackLogs: [],
 };
 
@@ -267,7 +367,14 @@ let state = loadState();
 function loadState() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) return { ...DEFAULT_STATE, ...JSON.parse(raw) };
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed.roleMode === "pengurus") {
+        parsed.roleMode = "viewer";
+        parsed.adminUnlocked = false;
+      }
+      return { ...DEFAULT_STATE, ...parsed };
+    }
   } catch (e) {
     console.error(e);
   }
@@ -278,9 +385,26 @@ function saveState() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
 }
 
+function canEditImamAttendance() {
+  return (
+    (state.roleMode === "imam" && state.imamUnlocked) ||
+    (state.roleMode === "admin" && state.adminUnlocked)
+  );
+}
+
+function canEditMarbotChecklist() {
+  return (
+    (state.roleMode === "marbot" && state.marbotUnlocked) ||
+    (state.roleMode === "admin" && state.adminUnlocked)
+  );
+}
+
+function isAdminActive() {
+  return state.roleMode === "admin" && state.adminUnlocked;
+}
+
 function setSyncStatus(text) {
-  const el = document.getElementById("syncStatusText");
-  if (el) el.textContent = text;
+  // Tidak menimpa subjudul header
 }
 
 function getDaysInMonth(y, m) {
@@ -329,11 +453,12 @@ function getZoneForMarbotId(
   year = state.selectedYear,
   month = state.selectedMonth,
 ) {
+  const zones = getZonesConfig();
   const rot = getRotationForMonth(year, month);
-  if (rot.ZONA_A === marbotId) return ZONES[0];
-  if (rot.ZONA_B === marbotId) return ZONES[1];
-  if (rot.ZONA_C === marbotId) return ZONES[2];
-  return ZONES[0];
+  if (rot.ZONA_A === marbotId) return zones[0];
+  if (rot.ZONA_B === marbotId) return zones[1];
+  if (rot.ZONA_C === marbotId) return zones[2];
+  return zones[0];
 }
 
 // =========================================================================
@@ -341,9 +466,7 @@ function getZoneForMarbotId(
 // =========================================================================
 async function syncFromSupabase() {
   if (!sb) {
-    setSyncStatus(
-      "Mode Lokal / Offline (Isi SUPABASE_ANON_KEY di app.js untuk sinkron cloud)",
-    );
+    setSyncStatus("Mode Lokal / Offline");
     return;
   }
   setSyncStatus("Menyinkronkan data dari Supabase...");
@@ -366,9 +489,12 @@ async function syncFromSupabase() {
     att.forEach((r) => {
       const k = `${r.month_key}_${r.imam_id}_${r.day_num}_${r.prayer_code}`;
       state.imamRecords[k] = r.status || "";
-      if (r.note)
+      if (r.status === "izin" && r.note) {
+        state.imamIzinReasons[k] = r.note;
+      } else if (r.note) {
         state.imamNotes[`${r.month_key}_${r.imam_id}_${r.prayer_code}`] =
           r.note;
+      }
     });
   }
 
@@ -379,10 +505,12 @@ async function syncFromSupabase() {
   if (chk) {
     chk.forEach((r) => {
       if (r.checklist_type === "marbot_daily") {
-        const k = `${r.month_key}_${r.marbot_id}_${r.day_num}_${r.task_ref}_${r.shift_code}`;
+        const idxStr = String(r.task_ref || "").replace(/^t_/, "");
+        const k = `${r.month_key}_${r.marbot_id}_${r.day_num}_${idxStr}_${r.shift_code}`;
         state.marbotChecks[k] = !!r.is_checked;
       } else if (r.checklist_type === "area_monthly") {
-        const k = `${r.month_key}_${r.area_key}_${r.shift_code}_${r.task_ref}_${r.day_num}`;
+        const idxStr = String(r.task_ref || "").replace(/^area_/, "");
+        const k = `${r.month_key}_${r.area_key}_${r.shift_code}_${idxStr}_${r.day_num}`;
         state.areaChecks[k] = !!r.is_checked;
       }
     });
@@ -413,7 +541,20 @@ async function syncFromSupabase() {
 // =========================================================================
 // INISIALISASI & EVENT LISTENERS
 // =========================================================================
+function updateStickyNavOffset() {
+  const headerEl = document.querySelector(".app-header");
+  if (headerEl) {
+    document.documentElement.style.setProperty(
+      "--sticky-header-height",
+      `${headerEl.offsetHeight}px`,
+    );
+  }
+}
+
+window.addEventListener("resize", updateStickyNavOffset);
+
 document.addEventListener("DOMContentLoaded", () => {
+  updateStickyNavOffset();
   const yearSelect = document.getElementById("yearSelect");
   for (let y = 2025; y <= 2030; y++) {
     const o = document.createElement("option");
@@ -423,7 +564,9 @@ document.addEventListener("DOMContentLoaded", () => {
   }
   document.getElementById("monthSelect").value = state.selectedMonth;
   yearSelect.value = state.selectedYear;
-  document.getElementById("roleModeSelect").value = state.roleMode;
+
+  const roleSelect = document.getElementById("roleModeSelect");
+  roleSelect.value = state.roleMode;
 
   document.querySelectorAll(".nav-tab").forEach((btn) => {
     btn.addEventListener("click", () => {
@@ -438,12 +581,63 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   });
 
-  document.getElementById("roleModeSelect").addEventListener("change", (e) => {
-    state.roleMode = e.target.value;
-    state.pengurusUnlocked = state.roleMode === "pengurus";
+  roleSelect.addEventListener("change", (e) => {
+    const chosenRole = e.target.value;
+
+    if (chosenRole === "imam") {
+      if (!state.imamUnlocked) {
+        const pin = prompt("Masukkan PIN Imam untuk mengisi absensi:");
+        if (pin !== IMAM_PIN) {
+          alert("PIN Imam salah. Kembali ke mode Pengurus / Jama'ah.");
+          roleSelect.value = state.roleMode;
+          return;
+        }
+        state.imamUnlocked = true;
+      }
+      state.roleMode = "imam";
+      state.adminUnlocked = false;
+      state.marbotUnlocked = false;
+    } else if (chosenRole === "marbot") {
+      if (!state.marbotUnlocked) {
+        const pin = prompt("Masukkan PIN Marbot untuk mengisi ceklis kerja:");
+        if (pin !== MARBOT_PIN) {
+          alert("PIN Marbot salah. Kembali ke mode Pengurus / Jama'ah.");
+          roleSelect.value = state.roleMode;
+          return;
+        }
+        state.marbotUnlocked = true;
+      }
+      state.roleMode = "marbot";
+      state.adminUnlocked = false;
+      state.imamUnlocked = false;
+    } else if (chosenRole === "admin") {
+      if (!state.adminUnlocked) {
+        const pin = prompt("Masukkan PIN Admin (Kontrol Penuh):");
+        if (pin !== ADMIN_PIN) {
+          alert("PIN Admin salah. Kembali ke mode Pengurus / Jama'ah.");
+          roleSelect.value = state.roleMode;
+          return;
+        }
+        state.adminUnlocked = true;
+      }
+      state.roleMode = "admin";
+      state.imamUnlocked = false;
+      state.marbotUnlocked = false;
+    } else {
+      state.roleMode = "viewer";
+      state.adminUnlocked = false;
+      state.imamUnlocked = false;
+      state.marbotUnlocked = false;
+      const settingsTab = document.getElementById("tab-settings");
+      if (settingsTab && settingsTab.classList.contains("active")) {
+        document.querySelector('.nav-tab[data-tab="tab-imam"]')?.click();
+      }
+    }
+
     saveState();
     applyRoleMode();
     renderAll();
+    updateStickyNavOffset();
   });
 
   document.getElementById("monthSelect").addEventListener("change", (e) => {
@@ -471,10 +665,14 @@ document.addEventListener("DOMContentLoaded", () => {
     .addEventListener("change", renderImamTab);
   document
     .getElementById("btnFillImamDefault")
-    .addEventListener("click", autoFillImamMonth);
+    .addEventListener("click", () => {
+      if (!isAdminActive()) return;
+      autoFillImamMonth();
+    });
   document
     .getElementById("btnClearImamMonth")
     ?.addEventListener("click", async () => {
+      if (!isAdminActive()) return;
       const mKey = getMonthKey();
       const imamId = parseInt(
         document.getElementById("imamSelect").value || "1",
@@ -484,6 +682,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
       Object.keys(state.imamRecords).forEach((k) => {
         if (k.startsWith(`${mKey}_${imamId}_`)) delete state.imamRecords[k];
+      });
+      Object.keys(state.imamIzinReasons).forEach((k) => {
+        if (k.startsWith(`${mKey}_${imamId}_`)) delete state.imamIzinReasons[k];
       });
       saveState();
       renderImamTab();
@@ -556,18 +757,22 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
   document.getElementById("btnUnlockPin").addEventListener("click", () => {
-    if (document.getElementById("pinInput").value === PENGURUS_PIN) {
-      state.pengurusUnlocked = true;
+    if (document.getElementById("pinInput").value === ADMIN_PIN) {
+      state.roleMode = "admin";
+      state.adminUnlocked = true;
+      document.getElementById("roleModeSelect").value = "admin";
       saveState();
-      renderSettingsTab();
+      applyRoleMode();
+      renderAll();
     } else {
-      alert("PIN salah.");
+      alert("PIN Admin salah.");
     }
   });
 
   document
     .getElementById("btnAddPerson")
     .addEventListener("click", async () => {
+      if (!isAdminActive()) return;
       const role = document.getElementById("newPersonRole").value;
       const name = document.getElementById("newPersonName").value.trim();
       const whatsapp = document.getElementById("newPersonWa").value.trim();
@@ -600,13 +805,96 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
   document.getElementById("btnResetRotation").addEventListener("click", () => {
+    if (!isAdminActive()) return;
     state.customRotations = {};
     saveState();
     renderAll();
   });
 
+  // Admin: Kelola Tugas Zona & Frekuensi Pekanan
+  document
+    .getElementById("adminZoneSelect")
+    ?.addEventListener("change", renderAdminZoneTasks);
+  document
+    .getElementById("adminZoneDaySelect")
+    ?.addEventListener("change", renderAdminZoneTasks);
+
+  document.getElementById("btnAddZoneTask")?.addEventListener("click", () => {
+    if (!isAdminActive()) return;
+    const zId = document.getElementById("adminZoneSelect").value;
+    const dayKey = document.getElementById("adminZoneDaySelect").value;
+    const name = document.getElementById("newZoneTaskName").value.trim();
+    const freq = document.getElementById("newZoneTaskFreq").value;
+    if (!name) return;
+
+    const zones = getZonesConfig();
+    const zObj = zones.find((z) => z.id === zId);
+    if (!zObj) return;
+
+    if (dayKey === "daily") {
+      zObj.dailyBase.push({ name, freq });
+    } else {
+      const dow = parseInt(dayKey, 10);
+      if (!zObj.extraByDay[dow]) zObj.extraByDay[dow] = [];
+      zObj.extraByDay[dow].push({ name, freq });
+    }
+
+    state.customZones = zones;
+    saveState();
+    document.getElementById("newZoneTaskName").value = "";
+    renderAll();
+  });
+
+  document
+    .getElementById("btnResetZoneTasks")
+    ?.addEventListener("click", () => {
+      if (!isAdminActive()) return;
+      if (!confirm("Kembalikan daftar tugas Zona ke pengaturan awal?")) return;
+      state.customZones = null;
+      saveState();
+      renderAll();
+    });
+
+  // Admin: Kelola Bagian yang Dibersihkan (Tab 3)
+  document
+    .getElementById("adminAreaSelect")
+    ?.addEventListener("change", renderAdminAreaTasks);
+
+  document.getElementById("btnAddAreaTask")?.addEventListener("click", () => {
+    if (!isAdminActive()) return;
+    const areaKey = document.getElementById("adminAreaSelect").value;
+    const name = document.getElementById("newAreaTaskName").value.trim();
+    const freq = document.getElementById("newAreaTaskFreq").value;
+    if (!name) return;
+
+    const areas = getAreaChecklistsConfig();
+    if (!areas[areaKey]) return;
+    areas[areaKey].tasks.push({ name, freq });
+
+    state.customAreas = areas;
+    saveState();
+    document.getElementById("newAreaTaskName").value = "";
+    renderAll();
+  });
+
+  document
+    .getElementById("btnResetAreaTasks")
+    ?.addEventListener("click", () => {
+      if (!isAdminActive()) return;
+      if (
+        !confirm(
+          "Kembalikan daftar bagian yang dibersihkan ke pengaturan awal?",
+        )
+      )
+        return;
+      state.customAreas = null;
+      saveState();
+      renderAll();
+    });
+
   applyRoleMode();
   renderAll();
+  updateStickyNavOffset();
   syncFromSupabase();
 });
 
@@ -614,13 +902,24 @@ function applyRoleMode() {
   document.body.classList.remove(
     "role-imam-mode",
     "role-marbot-mode",
+    "role-viewer-mode",
+    "role-admin-mode",
     "role-restricted",
   );
-  if (state.roleMode === "imam") {
+
+  if (state.roleMode === "admin" && state.adminUnlocked) {
+    document.body.classList.add("role-admin-mode");
+  } else if (state.roleMode === "imam" && state.imamUnlocked) {
     document.body.classList.add("role-imam-mode", "role-restricted");
-  } else if (state.roleMode === "marbot") {
+  } else if (state.roleMode === "marbot" && state.marbotUnlocked) {
     document.body.classList.add("role-marbot-mode", "role-restricted");
+  } else {
+    document.body.classList.add("role-viewer-mode", "role-restricted");
   }
+
+  document.querySelectorAll(".admin-only").forEach((el) => {
+    el.style.display = isAdminActive() ? "" : "none";
+  });
 }
 
 function renderAll() {
@@ -673,6 +972,15 @@ function renderImamTab() {
     10,
   );
 
+  const editable = canEditImamAttendance();
+
+  const accessHintEl = document.getElementById("imamAccessHint");
+  if (accessHintEl) {
+    accessHintEl.innerHTML = editable
+      ? `<strong>Mode Isi Aktif (${state.roleMode === "admin" ? "Admin" : "Imam"}) — Klik sel:</strong>`
+      : `<strong>Mode Lihat Saja (Pengurus / Jama'ah):</strong>`;
+  }
+
   document.getElementById("imamOffDayText").textContent = DAY_FULL[offDay];
   document.getElementById("imamPeriodLabel").textContent =
     `BULAN : ${MONTH_NAMES[month]} ${year} — ${imamObj ? imamObj.name : "Imam"}`;
@@ -681,6 +989,7 @@ function renderImamTab() {
     badal = 0,
     jumatHadir = new Set(),
     totalJumat = 0;
+  const izinItems = [];
   for (let d = 1; d <= days; d++)
     if (getDayOfWeek(year, month, d) === 5) totalJumat++;
 
@@ -707,6 +1016,16 @@ function renderImamTab() {
         if (dow === 5 && p.code === "D") jumatHadir.add(d);
       }
       if (st === "badal") badal++;
+      if (st === "izin") {
+        izinItems.push({
+          key,
+          day: d,
+          dow,
+          prayerCode: p.code,
+          prayerName: p.name,
+          reason: state.imamIzinReasons[key] || "",
+        });
+      }
 
       const sym =
         st === "hadir"
@@ -728,13 +1047,60 @@ function renderImamTab() {
               : st === "izin"
                 ? "status-izin"
                 : "";
-      html += `<td class="imam-cell ${cls}" data-key="${key}" data-day="${d}" data-prayer="${p.code}">${sym}</td>`;
+      const cursorStyle = editable ? "" : "cursor: default;";
+      html += `<td class="imam-cell ${cls}" style="${cursorStyle}" data-key="${key}" data-day="${d}" data-prayer="${p.code}">${sym}</td>`;
     }
     const nKey = `${mKey}_${imamId}_${p.code}`;
-    html += `<td><input type="text" class="note-input" data-nkey="${nKey}" data-prayer="${p.code}" value="${state.imamNotes[nKey] || ""}" placeholder="Catatan..." /></td></tr>`;
+    const noteVal = (state.imamNotes[nKey] || "").replace(/"/g, "&quot;");
+    html += `<td><input type="text" class="note-input" data-nkey="${nKey}" data-prayer="${p.code}" value="${noteVal}" placeholder="${editable ? "Catatan..." : "-"}" ${editable ? "" : "readonly"} /></td></tr>`;
   });
   html += `</tbody>`;
   document.getElementById("imamTable").innerHTML = html;
+
+  const izinBox = document.getElementById("imamIzinBox");
+  if (izinBox) {
+    if (izinItems.length === 0) {
+      izinBox.style.display = "none";
+      izinBox.innerHTML = "";
+    } else {
+      izinItems.sort((a, b) => a.day - b.day);
+      izinBox.style.display = "block";
+      izinBox.innerHTML = `
+        <h4 style="color:#991b1b;margin-bottom:8px;">Daftar &amp; Keterangan Izin Imam (${MONTH_NAMES[month]} ${year}):</h4>
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          ${izinItems
+            .map((item) => {
+              const safeReason = item.reason.replace(/"/g, "&quot;");
+              const labelText = `${DAY_FULL[item.dow]}, ${item.day} ${MONTH_NAMES[month]} — Shalat ${item.prayerName}`;
+              if (editable) {
+                return `
+                  <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:#ffffff;padding:8px 10px;border:1px solid #fecaca;border-radius:8px;">
+                    <span style="font-size:12.5px;font-weight:600;color:#7f1d1d;min-width:230px;">${labelText}:</span>
+                    <input
+                      type="text"
+                      class="izin-reason-input"
+                      data-key="${item.key}"
+                      data-day="${item.day}"
+                      data-prayer="${item.prayerCode}"
+                      value="${safeReason}"
+                      placeholder="Tulis alasan / keterangan izin di sini..."
+                      style="flex:1;min-width:220px;padding:6px 10px;border:1px solid #fca5a5;border-radius:6px;font-size:13px;"
+                    />
+                  </div>
+                `;
+              }
+              return `
+                <div style="background:#ffffff;padding:8px 10px;border:1px solid #fecaca;border-radius:8px;font-size:13px;">
+                  <strong style="color:#7f1d1d;">${labelText}:</strong>
+                  <span>${safeReason || "<em>(Belum ada keterangan izin)</em>"}</span>
+                </div>
+              `;
+            })
+            .join("")}
+        </div>
+      `;
+    }
+  }
 
   const jOk = jumatHadir.size >= 3;
   document.getElementById("imamKpiGrid").innerHTML = `
@@ -743,32 +1109,89 @@ function renderImamTab() {
     <div class="kpi-card ${jOk ? "" : "warn"}"><div class="kpi-label">Jum'at</div><div class="kpi-value">${jumatHadir.size}/${totalJumat}</div><div class="kpi-sub">Min. 3x Jum'at</div></div>
   `;
 
-  document.querySelectorAll(".imam-cell").forEach((cell) => {
-    cell.addEventListener("click", async () => {
-      const k = cell.dataset.key;
-      const order = ["", "hadir", "badal", "libur", "izin"];
-      const next =
-        order[(order.indexOf(state.imamRecords[k] || "") + 1) % order.length];
-      state.imamRecords[k] = next;
-      saveState();
-      renderImamTab();
-      if (sb) {
-        await sb.from("ops_imam_attendance").upsert(
-          {
-            month_key: mKey,
-            imam_id: imamId,
-            day_num: parseInt(cell.dataset.day, 10),
-            prayer_code: cell.dataset.prayer,
-            status: next,
-            note:
-              state.imamNotes[`${mKey}_${imamId}_${cell.dataset.prayer}`] || "",
-            updated_at: new Date().toISOString(),
-          },
-          { onConflict: "month_key,imam_id,day_num,prayer_code" },
-        );
-      }
+  if (editable) {
+    document.querySelectorAll(".imam-cell").forEach((cell) => {
+      cell.addEventListener("click", async () => {
+        if (!canEditImamAttendance()) return;
+        const k = cell.dataset.key;
+        const order = ["", "hadir", "badal", "libur", "izin"];
+        const next =
+          order[(order.indexOf(state.imamRecords[k] || "") + 1) % order.length];
+        state.imamRecords[k] = next;
+        if (next !== "izin") {
+          delete state.imamIzinReasons[k];
+        }
+        saveState();
+        renderImamTab();
+        if (sb) {
+          const noteToSave =
+            next === "izin"
+              ? state.imamIzinReasons[k] || ""
+              : state.imamNotes[`${mKey}_${imamId}_${cell.dataset.prayer}`] ||
+                "";
+          await sb.from("ops_imam_attendance").upsert(
+            {
+              month_key: mKey,
+              imam_id: imamId,
+              day_num: parseInt(cell.dataset.day, 10),
+              prayer_code: cell.dataset.prayer,
+              status: next,
+              note: noteToSave,
+              updated_at: new Date().toISOString(),
+            },
+            { onConflict: "month_key,imam_id,day_num,prayer_code" },
+          );
+        }
+      });
     });
-  });
+
+    document.querySelectorAll(".izin-reason-input").forEach((inp) => {
+      inp.addEventListener("change", async () => {
+        if (!canEditImamAttendance()) return;
+        const k = inp.dataset.key;
+        const dNum = parseInt(inp.dataset.day, 10);
+        const pCode = inp.dataset.prayer;
+        const val = inp.value.trim();
+        state.imamIzinReasons[k] = val;
+        saveState();
+
+        if (sb) {
+          await sb.from("ops_imam_attendance").upsert(
+            {
+              month_key: mKey,
+              imam_id: imamId,
+              day_num: dNum,
+              prayer_code: pCode,
+              status: "izin",
+              note: val,
+              updated_at: new Date().toISOString(),
+            },
+            { onConflict: "month_key,imam_id,day_num,prayer_code" },
+          );
+        }
+      });
+    });
+
+    document.querySelectorAll(".note-input").forEach((inp) => {
+      inp.addEventListener("change", async () => {
+        if (!canEditImamAttendance()) return;
+        const nk = inp.dataset.nkey;
+        const pCode = inp.dataset.prayer;
+        const val = inp.value.trim();
+        state.imamNotes[nk] = val;
+        saveState();
+
+        if (sb) {
+          await sb
+            .from("ops_imam_attendance")
+            .update({ note: val, updated_at: new Date().toISOString() })
+            .eq("month_key", mKey)
+            .eq("imam_id", imamId)
+            .eq("prayer_code", pCode);
+        }
+      });
+    });
+  }
 }
 
 async function autoFillImamMonth() {
@@ -825,16 +1248,21 @@ function renderMarbotTab() {
   );
   const mbObj = marbots.find((p) => p.id === mbId) || marbots[0];
   const zone = getZoneForMarbotId(mbId, year, month);
+  const editable = canEditMarbotChecklist();
 
   const nextM = (month + 1) % 12;
   const nextY = month === 11 ? year + 1 : year;
   const nextZone = getZoneForMarbotId(mbId, nextY, nextM);
 
+  const accessBadge = editable
+    ? `<span style="color:#065f46;font-weight:600;">Mode Isi Aktif (${state.roleMode === "admin" ? "Admin" : "Marbot"})</span>`
+    : `<span style="color:#64748b;">Mode Lihat Saja</span>`;
+
   document.getElementById("marbotPeriodLabel").textContent =
     `BULAN ${MONTH_NAMES[month]} ${year} — ${mbObj ? mbObj.name.toUpperCase() : ""}`;
   document.getElementById("marbotRotationBanner").innerHTML = `
     <div>Zona Bulan Ini: <strong>${zone.code} — ${zone.title}</strong></div>
-    <div>Bulan Depan (${MONTH_NAMES[nextM]}): <strong>${nextZone.code}</strong></div>
+    <div>Bulan Depan (${MONTH_NAMES[nextM]}): <strong>${nextZone.code}</strong> • ${accessBadge}</div>
   `;
 
   const wf = document.getElementById("marbotWeekFilter").value;
@@ -873,21 +1301,50 @@ function renderMarbotTab() {
     const tasks = [...zone.dailyBase, ...(zone.extraByDay[dow] || [])];
     html += `<thead><tr><th rowspan="2" class="sticky-col">Hari ${DAY_FULL[dow]}</th>${dates.map((d) => `<th colspan="2">Tgl ${d}</th>`).join("")}</tr><tr>${dates.map(() => `<th>P</th><th>S</th>`).join("")}</tr></thead><tbody>`;
 
-    tasks.forEach((tName, tIdx) => {
-      html += `<tr><td class="task-name-cell sticky-col">${tName}</td>`;
+    tasks.forEach((taskObj, tIdx) => {
+      const tName = taskObj.name;
+      const tFreq = taskObj.freq || "daily";
+      const tWeekMode = taskObj.weekMode || "auto";
+      const rowHighlight =
+        tFreq === "weekly"
+          ? "row-weekly-task"
+          : tFreq === "biweekly" || tFreq === "biweekly_even"
+            ? "row-biweekly-task"
+            : "";
+      const manualBadge =
+        tFreq !== "daily" && tWeekMode !== "auto"
+          ? ` <span class="freq-badge" style="background:#fee2e2;color:#b91c1c;">Pekan ${tWeekMode}</span>`
+          : "";
+      const badgeHtml =
+        tFreq !== "daily" ? ` ${getFreqBadgeHtml(tFreq)}${manualBadge}` : "";
+
+      html += `<tr class="${rowHighlight}"><td class="task-name-cell sticky-col">${tName}${badgeHtml}</td>`;
       dates.forEach((d) => {
+        const isScheduled = isDateActiveForFreq(d, tFreq, tWeekMode);
         ["P", "S"].forEach((sh) => {
+          if (!isScheduled) {
+            html += `<td class="chk-cell off-schedule" title="Tidak dijadwalkan pada pekan ini">-</td>`;
+            return;
+          }
           const k = `${mKey}_${mbId}_${d}_${tIdx}_${sh}`;
           const checked = !!state.marbotChecks[k];
           total++;
           if (checked) done++;
-          html += `<td class="chk-cell" data-k="${k}" data-day="${d}" data-shift="${sh}" data-task="${tIdx}">
-            <span class="chk-box ${checked ? "checked" : ""}">✓</span>
-          </td>`;
+          const cursorStyle = editable ? "" : "cursor: default;";
+          const activeColor =
+            tFreq === "weekly"
+              ? "active-weekly"
+              : tFreq === "biweekly" || tFreq === "biweekly_even"
+                ? "active-biweekly"
+                : "";
+          html += `<td class="chk-cell ${checked ? "done" : ""} ${activeColor}" style="${cursorStyle}" data-k="${k}" data-day="${d}" data-shift="${sh}" data-task="${tIdx}">
+                <span class="chk-box ${checked ? "checked" : ""}"></span>
+              </td>`;
         });
       });
       html += `</tr>`;
     });
+    // ... existing code ...
     html += `</tbody>`;
   });
 
@@ -895,38 +1352,43 @@ function renderMarbotTab() {
   const pct = total ? Math.round((done / total) * 100) : 0;
   document.getElementById("marbotKpiGrid").innerHTML = `
     <div class="kpi-card"><div class="kpi-label">Zona Aktif</div><div class="kpi-value" style="font-size:15px;">${zone.code}</div><div class="kpi-sub">${mbObj?.name || ""}</div></div>
-    <div class="kpi-card"><div class="kpi-label">Selesai</div><div class="kpi-value">${done}/${total}</div><div class="kpi-sub">Sesi Pagi &amp; Sore</div></div>
+    <div class="kpi-card"><div class="kpi-label">Selesai</div><div class="kpi-value">${done}/${total}</div><div class="kpi-sub">Sesi Terjadwal</div></div>
     <div class="kpi-card"><div class="kpi-label">Capaian</div><div class="kpi-value">${pct}%</div><div class="kpi-sub">Bulan ${MONTH_NAMES[month]}</div></div>
   `;
 
-  document.querySelectorAll("#marbotTable .chk-cell").forEach((cell) => {
-    cell.addEventListener("click", async () => {
-      const k = cell.dataset.k;
-      const nextVal = !state.marbotChecks[k];
-      state.marbotChecks[k] = nextVal;
-      saveState();
-      renderMarbotTab();
-      if (sb) {
-        await sb.from("ops_marbot_checklists").upsert(
-          {
-            checklist_type: "marbot_daily",
-            month_key: mKey,
-            marbot_id: mbId,
-            area_key: zone.id,
-            day_num: parseInt(cell.dataset.day, 10),
-            shift_code: cell.dataset.shift,
-            task_ref: `t_${cell.dataset.task}`,
-            is_checked: nextVal,
-            updated_at: new Date().toISOString(),
-          },
-          {
-            onConflict:
-              "checklist_type,month_key,marbot_id,area_key,day_num,shift_code,task_ref",
-          },
-        );
-      }
-    });
-  });
+  if (editable) {
+    document
+      .querySelectorAll("#marbotTable .chk-cell:not(.off-schedule)")
+      .forEach((cell) => {
+        cell.addEventListener("click", async () => {
+          if (!canEditMarbotChecklist()) return;
+          const k = cell.dataset.k;
+          const nextVal = !state.marbotChecks[k];
+          state.marbotChecks[k] = nextVal;
+          saveState();
+          renderMarbotTab();
+          if (sb) {
+            await sb.from("ops_marbot_checklists").upsert(
+              {
+                checklist_type: "marbot_daily",
+                month_key: mKey,
+                marbot_id: mbId,
+                area_key: zone.id,
+                day_num: parseInt(cell.dataset.day, 10),
+                shift_code: cell.dataset.shift,
+                task_ref: `t_${cell.dataset.task}`,
+                is_checked: nextVal,
+                updated_at: new Date().toISOString(),
+              },
+              {
+                onConflict:
+                  "checklist_type,month_key,marbot_id,area_key,day_num,shift_code,task_ref",
+              },
+            );
+          }
+        });
+      });
+  }
 }
 
 // =========================================================================
@@ -939,62 +1401,73 @@ function renderAreaTab() {
   const mKey = getMonthKey(year, month);
   const areaKey = document.getElementById("areaSelect").value;
   const shift = document.getElementById("areaShiftSelect").value;
-  const area = AREA_CHECKLISTS[areaKey];
+  const allAreas = getAreaChecklistsConfig();
+  const area = allAreas[areaKey];
   const rot = getRotationForMonth(year, month);
   const picId = rot[area.zoneId];
   const pic = state.personnel.find((p) => p.id === picId);
+  const editable = canEditMarbotChecklist();
+
+  const accessBadge = editable
+    ? `<span style="color:#065f46;font-weight:600;">Mode Isi Aktif</span>`
+    : `<span style="color:#64748b;">Mode Lihat Saja</span>`;
 
   document.getElementById("areaPeriodLabel").textContent =
     `MASJID AL FALAH GRAND DEPOK CITY — BULAN ${MONTH_NAMES[month]} ${year}`;
   document.getElementById("areaPicBox").innerHTML = `
     <div><strong>${area.title}</strong> | Penanggung Jawab Bulan Ini: <strong>${pic ? pic.name : "-"}</strong></div>
-    <div>Shift: <strong>${shift === "P" ? "Pagi (P)" : "Sore (S)"}</strong></div>
+    <div>Shift: <strong>${shift === "P" ? "Pagi (P)" : "Sore (S)"}</strong> • ${accessBadge}</div>
   `;
 
   let html = `<thead><tr><th rowspan="2">No</th><th rowspan="2" class="sticky-col">BAGIAN YANG DIBERSIHKAN</th><th colspan="${days}">Tanggal</th></tr><tr>`;
   for (let d = 1; d <= days; d++) html += `<th>${d}</th>`;
   html += `</tr></thead><tbody>`;
 
-  area.tasks.forEach((t, idx) => {
-    html += `<tr><td>${idx + 1}</td><td class="sticky-col">${t}</td>`;
+  area.tasks.forEach((taskObj, idx) => {
+    const tName = taskObj.name;
+    html += `<tr><td>${idx + 1}</td><td class="sticky-col">${tName}</td>`;
     for (let d = 1; d <= days; d++) {
       const k = `${mKey}_${areaKey}_${shift}_${idx}_${d}`;
       const ch = !!state.areaChecks[k];
-      html += `<td class="chk-cell" data-k="${k}" data-day="${d}" data-task="${idx}"><span class="chk-box ${ch ? "checked" : ""}">✓</span></td>`;
+      const cursorStyle = editable ? "" : "cursor: default;";
+      html += `<td class="chk-cell" style="${cursorStyle}" data-k="${k}" data-day="${d}" data-task="${idx}"><span class="chk-box ${ch ? "checked" : ""}">✓</span></td>`;
     }
     html += `</tr>`;
   });
   html += `</tbody>`;
   document.getElementById("areaTable").innerHTML = html;
 
-  document.querySelectorAll("#areaTable .chk-cell").forEach((cell) => {
-    cell.addEventListener("click", async () => {
-      const k = cell.dataset.k;
-      const nextVal = !state.areaChecks[k];
-      state.areaChecks[k] = nextVal;
-      saveState();
-      renderAreaTab();
-      if (sb) {
-        await sb.from("ops_marbot_checklists").upsert(
-          {
-            checklist_type: "area_monthly",
-            month_key: mKey,
-            marbot_id: picId || null,
-            area_key: areaKey,
-            day_num: parseInt(cell.dataset.day, 10),
-            shift_code: shift,
-            task_ref: `area_${cell.dataset.task}`,
-            is_checked: nextVal,
-            updated_at: new Date().toISOString(),
-          },
-          {
-            onConflict:
-              "checklist_type,month_key,marbot_id,area_key,day_num,shift_code,task_ref",
-          },
-        );
-      }
+  if (editable) {
+    document.querySelectorAll("#areaTable .chk-cell").forEach((cell) => {
+      cell.addEventListener("click", async () => {
+        if (!canEditMarbotChecklist()) return;
+        const k = cell.dataset.k;
+        const nextVal = !state.areaChecks[k];
+        state.areaChecks[k] = nextVal;
+        saveState();
+        renderAreaTab();
+        if (sb) {
+          await sb.from("ops_marbot_checklists").upsert(
+            {
+              checklist_type: "area_monthly",
+              month_key: mKey,
+              marbot_id: picId || null,
+              area_key: areaKey,
+              day_num: parseInt(cell.dataset.day, 10),
+              shift_code: shift,
+              task_ref: `area_${cell.dataset.task}`,
+              is_checked: nextVal,
+              updated_at: new Date().toISOString(),
+            },
+            {
+              onConflict:
+                "checklist_type,month_key,marbot_id,area_key,day_num,shift_code,task_ref",
+            },
+          );
+        }
+      });
     });
-  });
+  }
 }
 
 // =========================================================================
@@ -1038,18 +1511,18 @@ function renderWaTab() {
 }
 
 // =========================================================================
-// TAB 5: KONTROL PENGURUS
+// TAB 5: KONTROL ADMIN
 // =========================================================================
 function renderSettingsTab() {
   const gate = document.getElementById("pinGateCard");
   const panel = document.getElementById("pengurusPanel");
-  if (!state.pengurusUnlocked) {
+  if (!isAdminActive()) {
     gate.style.display = "block";
     panel.style.display = "none";
     return;
   }
   gate.style.display = "none";
-  panel.style.display = "grid";
+  panel.style.display = "block";
 
   document.getElementById("personnelManageList").innerHTML = state.personnel
     .map(
@@ -1081,6 +1554,7 @@ function renderSettingsTab() {
 
   document.querySelectorAll(".rot-sel").forEach((s) => {
     s.addEventListener("change", () => {
+      if (!isAdminActive()) return;
       const mk = s.dataset.mkey;
       const [yStr, mStr] = mk.split("-");
       const cur = {
@@ -1088,6 +1562,162 @@ function renderSettingsTab() {
       };
       cur[s.dataset.zkey] = parseInt(s.value, 10);
       state.customRotations[mk] = cur;
+      saveState();
+      renderAll();
+    });
+  });
+
+  renderAdminZoneTasks();
+  renderAdminAreaTasks();
+}
+
+function renderAdminZoneTasks() {
+  const listEl = document.getElementById("adminZoneTaskList");
+  const zSel = document.getElementById("adminZoneSelect");
+  const dSel = document.getElementById("adminZoneDaySelect");
+  if (!listEl || !zSel || !dSel) return;
+
+  const zId = zSel.value;
+  const dayKey = dSel.value;
+  const zones = getZonesConfig();
+  const zObj = zones.find((z) => z.id === zId);
+  if (!zObj) return;
+
+  const tasks =
+    dayKey === "daily"
+      ? zObj.dailyBase
+      : zObj.extraByDay[parseInt(dayKey, 10)] || [];
+
+  if (!tasks.length) {
+    listEl.innerHTML = `<li style="color:#64748b;">Belum ada daftar tugas pada hari/zona ini.</li>`;
+    return;
+  }
+
+  listEl.innerHTML = tasks
+    .map((t, idx) => {
+      const wMode = t.weekMode || "auto";
+      const weekSelectHtml =
+        t.freq && t.freq !== "daily"
+          ? `
+        <select class="zone-weekmode-select" data-idx="${idx}" title="Pilih Pekan Otomatis atau Manual" style="padding:4px 8px;font-size:12px;border-radius:6px;border:1px solid #93c5fd;background:#eff6ff;color:#1e40af;">
+          <option value="auto" ${wMode === "auto" ? "selected" : ""}>Pekan: Otomatis</option>
+          <option value="1" ${wMode === "1" ? "selected" : ""}>Manual: Pekan 1</option>
+          <option value="2" ${wMode === "2" ? "selected" : ""}>Manual: Pekan 2</option>
+          <option value="3" ${wMode === "3" ? "selected" : ""}>Manual: Pekan 3</option>
+          <option value="4" ${wMode === "4" ? "selected" : ""}>Manual: Pekan 4</option>
+          <option value="5" ${wMode === "5" ? "selected" : ""}>Manual: Pekan 5</option>
+        </select>
+      `
+          : "";
+      return `
+        <li style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;">
+          <div style="flex:1;min-width:180px;">
+            <strong>${idx + 1}. ${t.name}</strong>
+          </div>
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            <select class="zone-freq-select" data-idx="${idx}" style="padding:4px 8px;font-size:12px;border-radius:6px;border:1px solid #cbd5e1;">
+              <option value="daily" ${t.freq === "daily" ? "selected" : ""}>Harian</option>
+              <option value="weekly" ${t.freq === "weekly" ? "selected" : ""}>Per 1 Pekan</option>
+              <option value="biweekly" ${t.freq === "biweekly" ? "selected" : ""}>Per 2 Pekan (1 &amp; 3)</option>
+              <option value="biweekly_even" ${t.freq === "biweekly_even" ? "selected" : ""}>Per 2 Pekan (2 &amp; 4)</option>
+            </select>
+            ${weekSelectHtml}
+            <button type="button" class="btn btn-sm btn-outline btn-edit-zone-task" data-idx="${idx}">Edit</button>
+            <button type="button" class="btn btn-sm btn-danger btn-del-zone-task" data-idx="${idx}">Hapus</button>
+          </div>
+        </li>
+      `;
+    })
+    .join("");
+
+  listEl.querySelectorAll(".zone-weekmode-select").forEach((sel) => {
+    sel.addEventListener("change", () => {
+      if (!isAdminActive()) return;
+      const idx = parseInt(sel.dataset.idx, 10);
+      tasks[idx].weekMode = sel.value;
+      state.customZones = zones;
+      saveState();
+      renderAll();
+    });
+  });
+  listEl.querySelectorAll(".btn-edit-zone-task").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      if (!isAdminActive()) return;
+      const idx = parseInt(btn.dataset.idx, 10);
+      const updated = prompt("Ubah nama pekerjaan:", tasks[idx].name);
+      if (updated && updated.trim()) {
+        tasks[idx].name = updated.trim();
+        state.customZones = zones;
+        saveState();
+        renderAll();
+      }
+    });
+  });
+
+  listEl.querySelectorAll(".btn-del-zone-task").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      if (!isAdminActive()) return;
+      const idx = parseInt(btn.dataset.idx, 10);
+      if (!confirm(`Hapus tugas "${tasks[idx].name}"?`)) return;
+      tasks.splice(idx, 1);
+      state.customZones = zones;
+      saveState();
+      renderAll();
+    });
+  });
+}
+
+function renderAdminAreaTasks() {
+  const listEl = document.getElementById("adminAreaTaskList");
+  const aSel = document.getElementById("adminAreaSelect");
+  if (!listEl || !aSel) return;
+
+  const areaKey = aSel.value;
+  const areas = getAreaChecklistsConfig();
+  const area = areas[areaKey];
+  if (!area) return;
+
+  listEl.innerHTML =
+    area.tasks
+      .map(
+        (t, idx) => `
+    <li style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;">
+      <div style="flex:1;min-width:180px;">
+        <strong>${idx + 1}. ${t.name}</strong>
+      </div>
+      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+        <button type="button" class="btn btn-sm btn-outline btn-edit-area-task" data-idx="${idx}">Edit</button>
+        <button type="button" class="btn btn-sm btn-danger btn-del-area-task" data-idx="${idx}">Hapus</button>
+      </div>
+    </li>
+  `,
+      )
+      .join("") || `<li style="color:#64748b;">Belum ada item pekerjaan.</li>`;
+
+  listEl.querySelectorAll(".btn-edit-area-task").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      if (!isAdminActive()) return;
+      const idx = parseInt(btn.dataset.idx, 10);
+      const updated = prompt(
+        "Ubah nama bagian yang dibersihkan:",
+        area.tasks[idx].name,
+      );
+      if (updated && updated.trim()) {
+        area.tasks[idx].name = updated.trim();
+        state.customAreas = areas;
+        saveState();
+        renderAll();
+      }
+    });
+  });
+
+  listEl.querySelectorAll(".btn-del-area-task").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      if (!isAdminActive()) return;
+      const idx = parseInt(btn.dataset.idx, 10);
+      if (!confirm(`Hapus item "${area.tasks[idx].name}"?`)) return;
+      area.tasks.splice(idx, 1);
+      state.customAreas = areas;
       saveState();
       renderAll();
     });

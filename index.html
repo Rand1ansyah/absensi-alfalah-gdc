@@ -6,82 +6,104 @@
     <title>Absensi Imam & Ceklis Marbot — Masjid Al-Falah GDC</title>
     <link rel="stylesheet" href="style.css" />
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+      html,
+      body {
+        overflow-x: visible !important;
+      }
+      .sticky-top-shell {
+        position: -webkit-sticky !important;
+        position: sticky !important;
+        top: 0 !important;
+        z-index: 9999 !important;
+        background: #fff !important;
+        box-shadow: 0 3px 10px rgba(15, 23, 42, 0.12) !important;
+      }
+    </style>
   </head>
   <body>
-    <header class="app-header">
-      <div class="header-brand">
-        <div class="brand-badge">AF</div>
-        <div>
-          <h1>MASJID AL-FALAH GRAND DEPOK CITY</h1>
-          <p id="syncStatusText">
-            Operasional Imam, Marbot (Roling Bulanan) &amp; Saran WhatsApp
-          </p>
+    <div class="sticky-top-shell">
+      <header class="app-header">
+        <div class="header-brand">
+          <img
+            src="Alfalah.jpg"
+            alt="Logo Masjid Al-Falah"
+            class="brand-logo"
+          />
+          <div>
+            <h1>MASJID AL-FALAH GRAND DEPOK CITY</h1>
+            <p id="syncStatusText">
+              Sistem Absensi Imam Rawatib &amp; Operasional Marbot
+            </p>
+          </div>
         </div>
-      </div>
+        <div class="header-controls no-print">
+          <div class="control-group">
+            <label for="roleModeSelect">Mode Pengguna</label>
+            <select id="roleModeSelect">
+              <option value="viewer">Pengurus / Jama'ah (Lihat Saja)</option>
+              <option value="imam">HP Imam (PIN Imam)</option>
+              <option value="marbot">HP Marbot (PIN Marbot)</option>
+              <option value="admin">Admin (Kontrol Penuh)</option>
+            </select>
+          </div>
 
-      <div class="header-controls no-print">
-        <div class="control-group">
-          <label for="roleModeSelect">Mode Pengguna</label>
-          <select id="roleModeSelect">
-            <option value="pengurus">Pengurus (Kontrol Penuh)</option>
-            <option value="imam">HP Imam</option>
-            <option value="marbot">HP Marbot</option>
-          </select>
+          <div class="control-group">
+            <label for="monthSelect">Bulan</label>
+            <select id="monthSelect">
+              <option value="0">Januari</option>
+              <option value="1">Februari</option>
+              <option value="2">Maret</option>
+              <option value="3">April</option>
+              <option value="4">Mei</option>
+              <option value="5">Juni</option>
+              <option value="6">Juli</option>
+              <option value="7">Agustus</option>
+              <option value="8">September</option>
+              <option value="9">Oktober</option>
+              <option value="10">November</option>
+              <option value="11">Desember</option>
+            </select>
+          </div>
+
+          <div class="control-group">
+            <label for="yearSelect">Tahun</label>
+            <select id="yearSelect"></select>
+          </div>
+
+          <div class="action-buttons">
+            <button type="button" class="btn btn-outline" id="btnRefreshCloud">
+              Sinkron Cloud
+            </button>
+            <button
+              type="button"
+              class="btn btn-primary"
+              onclick="window.print()"
+            >
+              Cetak / PDF
+            </button>
+          </div>
         </div>
+      </header>
 
-        <div class="control-group">
-          <label for="monthSelect">Bulan</label>
-          <select id="monthSelect">
-            <option value="0">Januari</option>
-            <option value="1">Februari</option>
-            <option value="2">Maret</option>
-            <option value="3">April</option>
-            <option value="4">Mei</option>
-            <option value="5">Juni</option>
-            <option value="6">Juli</option>
-            <option value="7">Agustus</option>
-            <option value="8">September</option>
-            <option value="9">Oktober</option>
-            <option value="10">November</option>
-            <option value="11">Desember</option>
-          </select>
-        </div>
-
-        <div class="control-group">
-          <label for="yearSelect">Tahun</label>
-          <select id="yearSelect"></select>
-        </div>
-
-        <div class="action-buttons">
-          <button type="button" class="btn btn-outline" id="btnRefreshCloud">
-            Sinkron Cloud
-          </button>
-          <button
-            type="button"
-            class="btn btn-primary"
-            onclick="window.print()"
-          >
-            Cetak / PDF
-          </button>
-        </div>
-      </div>
-    </header>
-
-    <nav class="main-nav no-print">
-      <button class="nav-tab active" data-tab="tab-imam">
-        1. Absensi Imam
-      </button>
-      <button class="nav-tab" data-tab="tab-marbot">
-        2. Ceklis Marbot (Roling)
-      </button>
-      <button class="nav-tab" data-tab="tab-area">3. Ceklis Per Bagian</button>
-      <button class="nav-tab" data-tab="tab-wa">
-        4. Saran &amp; Masukan WA
-      </button>
-      <button class="nav-tab pengurus-only" data-tab="tab-settings">
-        5. Kontrol Pengurus
-      </button>
-    </nav>
+      <nav class="main-nav no-print">
+        <button class="nav-tab active" data-tab="tab-imam">
+          1. Absensi Imam
+        </button>
+        <button class="nav-tab" data-tab="tab-marbot">
+          2. Ceklis Marbot (Roling)
+        </button>
+        <button class="nav-tab" data-tab="tab-area">
+          3. Ceklis Per Bagian
+        </button>
+        <button class="nav-tab" data-tab="tab-wa">
+          4. Saran &amp; Masukan WA
+        </button>
+        <button class="nav-tab admin-only" data-tab="tab-settings">
+          5. Kontrol Admin
+        </button>
+      </nav>
+    </div>
 
     <main class="container">
       <!-- TAB 1: ABSENSI IMAM -->
@@ -97,7 +119,7 @@
                 <label for="imamSelect">Pilih Imam</label>
                 <select id="imamSelect"></select>
               </div>
-              <div class="control-group pengurus-only">
+              <div class="control-group admin-only">
                 <label for="imamOffDaySelect">Libur Rutin</label>
                 <select id="imamOffDaySelect">
                   <option value="1">Senin</option>
@@ -109,14 +131,14 @@
               </div>
               <button
                 type="button"
-                class="btn btn-sm btn-secondary pengurus-only"
+                class="btn btn-sm btn-secondary admin-only"
                 id="btnFillImamDefault"
               >
                 Isi Jadwal Standar
               </button>
               <button
                 type="button"
-                class="btn btn-sm btn-danger pengurus-only"
+                class="btn btn-sm btn-danger admin-only"
                 id="btnClearImamMonth"
               >
                 Hapus Absensi
@@ -126,8 +148,8 @@
 
           <div class="kpi-grid" id="imamKpiGrid"></div>
 
-          <div class="legend-bar no-print">
-            <span><strong>Klik sel:</strong></span>
+          <div class="legend-bar no-print" id="imamLegendBar">
+            <span id="imamAccessHint"><strong>Klik sel:</strong></span>
             <span class="badge status-hadir">✓ Hadir</span>
             <span class="badge status-badal">B Badal</span>
             <span class="badge status-libur">L Libur</span>
@@ -137,6 +159,17 @@
           <div class="table-wrapper">
             <table class="data-table" id="imamTable"></table>
           </div>
+
+          <div
+            id="imamIzinBox"
+            class="notes-box"
+            style="
+              display: none;
+              margin-top: 14px;
+              background: #fff8f8;
+              border-color: #fecaca;
+            "
+          ></div>
 
           <div class="notes-box">
             <h4>Ketentuan Imam Rawatib:</h4>
@@ -189,6 +222,15 @@
 
           <div class="rotation-banner" id="marbotRotationBanner"></div>
           <div class="kpi-grid" id="marbotKpiGrid"></div>
+
+          <div class="legend-bar no-print">
+            <span><strong>Keterangan Frekuensi Tugas:</strong></span>
+            <span class="freq-badge freq-daily">Harian</span>
+            <span class="freq-badge freq-weekly">Per 1 Pekan</span>
+            <span class="freq-badge freq-biweekly"
+              >Per 2 Pekan (Ganjil/Genap)</span
+            >
+          </div>
 
           <div class="table-wrapper">
             <table class="data-table" id="marbotTable"></table>
@@ -334,19 +376,19 @@
         </div>
       </section>
 
-      <!-- TAB 5: KONTROL PENGURUS -->
+      <!-- TAB 5: KONTROL ADMIN -->
       <section id="tab-settings" class="tab-panel">
         <div class="card" id="pinGateCard">
-          <h2>Verifikasi PIN Pengurus</h2>
+          <h2>Verifikasi PIN Admin</h2>
           <p class="helper-text">
-            Masukkan PIN Pengurus (default: <code>1234</code>) untuk mengatur
-            personel, roling bulanan, dan reset data.
+            Masukkan PIN Admin untuk mengatur personel, roling bulanan, serta
+            daftar tugas &amp; jadwal pekanan Marbot.
           </p>
           <div class="add-form" style="max-width: 320px">
             <input
               type="password"
               id="pinInput"
-              placeholder="Masukkan PIN Pengurus..."
+              placeholder="Masukkan PIN Admin..."
             />
             <button type="button" class="btn btn-primary" id="btnUnlockPin">
               Buka Kontrol
@@ -354,61 +396,188 @@
           </div>
         </div>
 
-        <div id="pengurusPanel" class="grid-2" style="display: none">
-          <div class="card">
-            <div class="card-header">
-              <div>
-                <h2>Kelola Imam &amp; Marbot</h2>
-                <p class="subtitle">
-                  Tersinkron ke tabel <code>ops_personnel</code>
-                </p>
+        <div id="pengurusPanel" style="display: none">
+          <!-- BARIS 1: PERSONEL & ROLING -->
+          <div class="grid-2" style="margin-bottom: 20px">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2>Kelola Imam &amp; Marbot</h2>
+                  <p class="subtitle">
+                    Tersinkron ke tabel <code>ops_personnel</code>
+                  </p>
+                </div>
+              </div>
+
+              <div class="add-form">
+                <select id="newPersonRole">
+                  <option value="marbot">Marbot</option>
+                  <option value="imam">Imam</option>
+                </select>
+                <input
+                  type="text"
+                  id="newPersonName"
+                  placeholder="Nama lengkap..."
+                />
+                <input
+                  type="text"
+                  id="newPersonWa"
+                  placeholder="No WA (08...)"
+                  style="max-width: 145px"
+                />
+                <button
+                  type="button"
+                  class="btn btn-primary btn-sm"
+                  id="btnAddPerson"
+                >
+                  Simpan
+                </button>
+              </div>
+
+              <ul id="personnelManageList" class="person-list"></ul>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2>Jadwal Roling Bulanan (12 Bulan)</h2>
+                  <p class="subtitle">Bergeser otomatis setiap bulan</p>
+                </div>
+                <button
+                  type="button"
+                  class="btn btn-sm btn-outline"
+                  id="btnResetRotation"
+                >
+                  Reset Otomatis
+                </button>
+              </div>
+              <div class="table-wrapper">
+                <table class="data-table" id="rotationMatrixTable"></table>
               </div>
             </div>
-
-            <div class="add-form">
-              <select id="newPersonRole">
-                <option value="marbot">Marbot</option>
-                <option value="imam">Imam</option>
-              </select>
-              <input
-                type="text"
-                id="newPersonName"
-                placeholder="Nama lengkap..."
-              />
-              <input
-                type="text"
-                id="newPersonWa"
-                placeholder="No WA (08...)"
-                style="max-width: 145px"
-              />
-              <button
-                type="button"
-                class="btn btn-primary btn-sm"
-                id="btnAddPerson"
-              >
-                Simpan
-              </button>
-            </div>
-
-            <ul id="personnelManageList" class="person-list"></ul>
           </div>
 
-          <div class="card">
-            <div class="card-header">
-              <div>
-                <h2>Jadwal Roling Bulanan (12 Bulan)</h2>
-                <p class="subtitle">Bergeser otomatis setiap bulan</p>
+          <!-- BARIS 2: KELOLA TUGAS & FREKUENSI PEKANAN MARBOT -->
+          <div class="grid-2">
+            <!-- KOLOM KIRI: TUGAS CEKLIS MARBOT (ROLING) & TANDA PER 1/2 PEKAN -->
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2>Kelola Tugas Ceklis Marbot (Roling)</h2>
+                  <p class="subtitle">
+                    Atur daftar pekerjaan per Zona &amp; tanda frekuensi
+                    (Harian, Per 1 Pekan, atau Per 2 Pekan)
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  class="btn btn-sm btn-outline"
+                  id="btnResetZoneTasks"
+                >
+                  Reset Default
+                </button>
               </div>
-              <button
-                type="button"
-                class="btn btn-sm btn-outline"
-                id="btnResetRotation"
-              >
-                Reset Otomatis
-              </button>
+
+              <div class="inline-controls" style="margin-bottom: 12px">
+                <div class="control-group">
+                  <label for="adminZoneSelect">Pilih Zona</label>
+                  <select id="adminZoneSelect">
+                    <option value="ZONA_A">Zona A (Lantai 1 &amp; KM)</option>
+                    <option value="ZONA_B">Zona B (Lantai 2 &amp; KM)</option>
+                    <option value="ZONA_C">Zona C (Taman &amp; Luar)</option>
+                  </select>
+                </div>
+                <div class="control-group">
+                  <label for="adminZoneDaySelect">Hari Pelaksanaan</label>
+                  <select id="adminZoneDaySelect">
+                    <option value="daily">Setiap Hari (Tugas Pokok)</option>
+                    <option value="1">Khusus Hari Senin</option>
+                    <option value="2">Khusus Hari Selasa</option>
+                    <option value="3">Khusus Hari Rabu</option>
+                    <option value="4">Khusus Hari Kamis</option>
+                    <option value="5">Khusus Hari Jum'at</option>
+                    <option value="6">Khusus Hari Sabtu</option>
+                    <option value="0">Khusus Hari Ahad</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="add-form" style="margin-bottom: 12px">
+                <input
+                  type="text"
+                  id="newZoneTaskName"
+                  placeholder="Nama pekerjaan kebersihan baru..."
+                />
+                <select id="newZoneTaskFreq" style="max-width: 170px">
+                  <option value="daily">Harian</option>
+                  <option value="weekly">Per 1 Pekan</option>
+                  <option value="biweekly">
+                    Per 2 Pekan (Pekan 1 &amp; 3)
+                  </option>
+                  <option value="biweekly_even">
+                    Per 2 Pekan (Pekan 2 &amp; 4)
+                  </option>
+                </select>
+                <button
+                  type="button"
+                  class="btn btn-primary btn-sm"
+                  id="btnAddZoneTask"
+                >
+                  + Tambah
+                </button>
+              </div>
+
+              <ul id="adminZoneTaskList" class="person-list"></ul>
             </div>
-            <div class="table-wrapper">
-              <table class="data-table" id="rotationMatrixTable"></table>
+
+            <!-- KOLOM KANAN: KELOLA BAGIAN-BAGIAN YANG DIBERSIHKAN (TAB 3) -->
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2>Kelola Bagian yang Dibersihkan</h2>
+                  <p class="subtitle">
+                    Tambah, ubah, atau hapus item pada menu
+                    <strong>3. Ceklis Per Bagian</strong>
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  class="btn btn-sm btn-outline"
+                  id="btnResetAreaTasks"
+                >
+                  Reset Default
+                </button>
+              </div>
+
+              <div class="inline-controls" style="margin-bottom: 12px">
+                <div class="control-group">
+                  <label for="adminAreaSelect">Bagian Tempat Kerja</label>
+                  <select id="adminAreaSelect">
+                    <option value="lantai1">Lantai 1 Bagian Dalam</option>
+                    <option value="lantai2">Lantai 2 Bagian Dalam</option>
+                    <option value="taman">Bagian Taman</option>
+                    <option value="km_akhwat">Kamar Mandi Akhwat (PR)</option>
+                    <option value="km_ikhwan">Kamar Mandi Ikhwan (LK)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="add-form" style="margin-bottom: 12px">
+                <input
+                  type="text"
+                  id="newAreaTaskName"
+                  placeholder="Tambah bagian yang dibersihkan..."
+                />
+                <button
+                  type="button"
+                  class="btn btn-primary btn-sm"
+                  id="btnAddAreaTask"
+                >
+                  + Tambah
+                </button>
+              </div>
+
+              <ul id="adminAreaTaskList" class="person-list"></ul>
             </div>
           </div>
         </div>

@@ -383,11 +383,6 @@ th.sticky-col {
   margin-top: 6px;
 }
 
-.grid-2 {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
-  gap: 16px;
-}
 .add-form {
   display: flex;
   gap: 8px;
@@ -469,4 +464,177 @@ th.sticky-col {
 }
 .btn-danger:hover {
   background: #b91c1c;
+}
+
+.brand-logo {
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
+  border-radius: 8px;
+  background-color: #ffffff;
+  padding: 2px;
+}
+
+​.sticky-top-shell .app-header,
+.sticky-top-shell .main-nav {
+  position: static !important;
+  top: auto !important;
+  box-shadow: none !important;
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+}
+​.sticky-top-shell .main-nav {
+  background-color: #ffffff !important;
+  border-bottom: 1px solid #e2e8f0 !important;
+  display: flex !important;
+  flex-wrap: wrap !important;
+  padding: 6px 20px !important;
+  gap: 6px !important;
+}
+​.container,
+main.container {
+  width: 100% !important;
+  max-width: 1360px !important;
+  margin: 0 auto !important;
+  padding: 18px 20px !important;
+  box-sizing: border-box !important;
+  display: block !important;
+}
+​/* Tata letak 2 kolom sejajar kiri-kanan & tinggi rata (stretch) */
+.grid-2,
+#tab-wa .grid-2,
+#pengurusPanel .grid-2,
+.tab-panel .grid-2 {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 20px !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  align-items: stretch !important;
+  justify-content: stretch !important;
+  flex-wrap: nowrap !important;
+}
+​.grid-2 > .card,
+#tab-wa .grid-2 > .card,
+#pengurusPanel .grid-2 > .card,
+.tab-panel .grid-2 > .card {
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+  flex: none !important;
+  box-sizing: border-box !important;
+}
+​/* Perapihan daftar item tugas di Kelola Tugas & Kelola Bagian */
+#adminZoneTaskList,
+#adminAreaTaskList {
+  list-style: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 8px !important;
+}
+​#adminZoneTaskList li,
+#adminAreaTaskList li {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 10px !important;
+  padding: 10px 12px !important;
+  background: #f8fafc !important;
+  border: 1px solid #e2e8f0 !important;
+  border-radius: 8px !important;
+  flex-wrap: wrap !important;
+}
+​#adminZoneTaskList li > span:first-child,
+#adminAreaTaskList li > span:first-child {
+  flex: 1 1 180px !important;
+  min-width: 150px !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  color: #0f172a !important;
+  line-height: 1.4 !important;
+}
+​#adminZoneTaskList li select,
+#adminAreaTaskList li select {
+  min-width: 130px !important;
+  padding: 5px 8px !important;
+  border-radius: 6px !important;
+  border: 1px solid #cbd5e1 !important;
+  background: #ffffff !important;
+  font-size: 12px !important;
+}
+​#adminZoneTaskList li button,
+#adminAreaTaskList li button {
+  white-space: nowrap !important;
+  flex-shrink: 0 !important;
+}
+​/* Tabel & Badge Frekuensi Ceklis Marbot */
+.table-wrapper {
+  overflow-x: auto;
+  width: 100%;
+}
+​.data-table th.sticky-col,
+.data-table td.sticky-col {
+  position: sticky;
+  left: 0;
+  z-index: 5;
+  background-color: #ffffff;
+}
+​.data-table thead th.sticky-col {
+  z-index: 6;
+  background-color: #f1f5f9;
+}
+​.freq-badge {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 600;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+​.freq-daily {
+  background-color: #e2e8f0;
+  color: #334155;
+}
+​.freq-weekly {
+  background-color: #dbeafe;
+  color: #1d4ed8;
+}
+​.freq-biweekly {
+  background-color: #fef3c7;
+  color: #b45309;
+}
+​.chk-cell.off-schedule {
+  background-color: #f8fafc;
+  color: #cbd5e1;
+  cursor: not-allowed;
+  font-size: 12px;
+}
+
+/* Sorotan warna untuk tugas pekanan (Per 1 Pekan & Per 2 Pekan) */
+tr.row-weekly-task td.sticky-col {
+  background-color: #eff6ff;
+  border-left: 3px solid #2563eb;
+}
+
+tr.row-biweekly-task td.sticky-col {
+  background-color: #fffbeb;
+  border-left: 3px solid #d97706;
+}
+
+td.chk-cell.active-weekly {
+  background-color: #dbeafe;
+}
+
+td.chk-cell.active-biweekly {
+  background-color: #fef3c7;
+}
+
+td.chk-cell.done.active-weekly,
+td.chk-cell.done.active-biweekly {
+  background-color: #dcfce7;
 }
