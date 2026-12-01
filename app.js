@@ -2,9 +2,9 @@ const SUPABASE_URL = "https://hthqbbdghgntvlypmslh.supabase.co";
 const SUPABASE_ANON_KEY =
   "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imh0aHFiYmRnaGdudHZseXBtc2xoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYwMTg0NzksImV4cCI6MjExMTU5NDQ3OX0.oF9LXnGh2wNKtG795GSKoKyDCQtzalembr2_BAWvUNQ";
 
-const ADMIN_PIN = "1234"; // PIN khusus Admin (Kontrol Penuh)
-const IMAM_PIN = "2468"; // PIN khusus Imam untuk mengisi absensi
-const MARBOT_PIN = "1357"; // PIN khusus Marbot untuk mengisi ceklis kerja
+const ADMIN_PIN = "Admin123"; // PIN khusus Admin (Kontrol Penuh)
+const IMAM_PIN = "Imam123"; // PIN khusus Imam untuk mengisi absensi
+const MARBOT_PIN = "Marbot123"; // PIN khusus Marbot untuk mengisi ceklis kerja
 
 const sb =
   window.supabase && SUPABASE_ANON_KEY !== "ISI_ANON_PUBLIC_KEY_ANDA_DI_SINI"
