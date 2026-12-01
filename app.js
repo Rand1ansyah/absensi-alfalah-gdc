@@ -47,7 +47,7 @@ const DEFAULT_ZONES = [
   {
     id: "ZONA_A",
     code: "Zona A",
-    title: "Lantai 1 Dalam, Karpet, Mukenah/Sarung & Kamar Mandi",
+    title: "Lantai 1 Dalam",
     dailyBase: [
       { name: "Membersihkan Kamar Mandi", freq: "daily" },
       {
@@ -81,7 +81,7 @@ const DEFAULT_ZONES = [
   {
     id: "ZONA_B",
     code: "Zona B",
-    title: "Lantai 2, Teras Utara, Kaca Pembatas & Kamar Mandi",
+    title: "Lantai 2 Dalam",
     dailyBase: [
       { name: "Membersihkan Kamar Mandi", freq: "daily" },
       { name: "Membersihkan Lantai 2", freq: "daily" },
@@ -113,7 +113,7 @@ const DEFAULT_ZONES = [
   {
     id: "ZONA_C",
     code: "Zona C",
-    title: "Taman (Utara, Selatan, Timur), Halaman Luar & Kamar Mandi",
+    title: "Taman (Utara, Selatan, Timur), Halaman Luar",
     dailyBase: [
       { name: "Membersihkan Kamar Mandi", freq: "daily" },
       { name: "Membersihkan Taman Bagian Utara", freq: "daily" },
