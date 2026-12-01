@@ -1739,3 +1739,9 @@ function renderAdminAreaTasks() {
     });
   });
 }
+// Auto-sinkronisasi dari Supabase setiap 8 detik agar monitor Admin selalu live
+setInterval(() => {
+  if (typeof syncFromCloud === "function" && !document.hidden) {
+    syncFromCloud(true);
+  }
+}, 8000);
