@@ -386,8 +386,8 @@ function loadState() {
 
 function saveState() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  scheduleAdminConfigSync();
 }
-
 function canEditImamAttendance() {
   return (
     (state.roleMode === "imam" && state.imamUnlocked) ||
@@ -467,6 +467,42 @@ function getZoneForMarbotId(
 // =========================================================================
 // SINKRONISASI SUPABASE
 // =========================================================================
+async function pushAdminConfigToSupabase() {
+  if (!sb || !isAdminActive()) return;
+  try {
+    const configPayload = JSON.stringify({
+      rollingOffset: state.rollingOffset || 0,
+      customZones: state.customZones || null,
+      customAreas: state.customAreas || null,
+      updatedAt: new Date().toISOString(),
+    });
+    await sb
+      .from("ops_feedback_logs")
+      .delete()
+      .eq("category", "__APP_CONFIG__");
+    await sb.from("ops_feedback_logs").insert([
+      {
+        recipient_name: "SYSTEM_CONFIG",
+        recipient_role: "admin",
+        recipient_wa: "-",
+        sender_role: "admin",
+        category: "__APP_CONFIG__",
+        message: configPayload,
+      },
+    ]);
+  } catch (e) {
+    console.warn("Gagal sinkron konfigurasi admin ke cloud:", e);
+  }
+}
+
+let adminConfigSyncTimer = null;
+function scheduleAdminConfigSync() {
+  if (!isAdminActive()) return;
+  clearTimeout(adminConfigSyncTimer);
+  adminConfigSyncTimer = setTimeout(() => {
+    pushAdminConfigToSupabase();
+  }, 600);
+}
 async function syncFromSupabase() {
   if (!sb) {
     setSyncStatus("Mode Lokal / Offline");
@@ -548,17 +584,36 @@ async function syncFromSupabase() {
     .order("created_at", { ascending: false })
     .limit(20);
   if (logs) {
-    state.feedbackLogs = logs.map((l) => ({
-      recipientName: l.recipient_name,
-      recipientRole: l.recipient_role,
-      waNumber: l.recipient_wa,
-      senderRole: l.sender_role,
-      category: l.category,
-      message: l.message,
-      createdAt: l.created_at,
-    }));
-  }
+    const cfgRow = logs.find((l) => l.category === "__APP_CONFIG__");
+    if (cfgRow && cfgRow.message) {
+      try {
+        const parsed = JSON.parse(cfgRow.message);
+        if (typeof parsed.rollingOffset === "number") {
+          state.rollingOffset = parsed.rollingOffset;
+        }
+        if (parsed.customZones) {
+          state.customZones = parsed.customZones;
+        }
+        if (parsed.customAreas) {
+          state.customAreas = parsed.customAreas;
+        }
+      } catch (e) {
+        console.warn("Gagal membaca konfigurasi admin:", e);
+      }
+    }
 
+    state.feedbackLogs = logs
+      .filter((l) => l.category !== "__APP_CONFIG__")
+      .map((l) => ({
+        recipientName: l.recipient_name,
+        recipientRole: l.recipient_role,
+        waNumber: l.recipient_wa,
+        senderRole: l.sender_role,
+        category: l.category,
+        message: l.message,
+        createdAt: l.created_at,
+      }));
+  }
   if (isUserCurrentlyTyping()) {
     return;
   }
