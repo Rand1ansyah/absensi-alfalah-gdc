@@ -740,3 +740,101 @@ td.chk-cell.is-cross {
   border-color: #dc2626;
   color: #ffffff;
 }
+
+/* Kontak cepat dan riwayat saran pada tab WhatsApp */
+.wa-form,
+.wa-form select,
+.wa-form textarea {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.wa-form textarea {
+  resize: vertical;
+  overflow-wrap: anywhere;
+}
+
+.contact-card {
+  min-width: 0;
+}
+
+.contact-card-info {
+  min-width: 0;
+  flex: 1 1 auto;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.contact-card .btn {
+  flex: 0 0 auto;
+}
+
+.history-list {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+}
+
+.history-item {
+  min-width: 0;
+  align-items: flex-start;
+  gap: 10px;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.history-content {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.history-message {
+  display: block;
+  margin-top: 2px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.history-sender {
+  flex: 0 0 auto;
+  max-width: 38%;
+  text-align: right;
+  line-height: 1.35;
+}
+
+@media (max-width: 760px) {
+  .container,
+  main.container {
+    padding: 12px 10px 24px !important;
+  }
+
+  .card {
+    padding: 14px;
+  }
+
+  .grid-2,
+  #tab-wa .grid-2,
+  #pengurusPanel .grid-2,
+  .tab-panel .grid-2 {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  .contact-cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .contact-card {
+    padding: 9px 10px;
+  }
+
+  .history-item {
+    flex-direction: column;
+  }
+
+  .history-sender {
+    max-width: 100%;
+    text-align: left;
+  }
+}

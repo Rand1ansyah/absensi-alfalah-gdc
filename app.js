@@ -374,9 +374,12 @@ function loadState() {
         parsed.roleMode = "viewer";
         parsed.adminUnlocked = false;
       }
-      state.selectedMonth = new Date().getMonth();
-      state.selectedYear = new Date().getFullYear();
-      return { ...DEFAULT_STATE, ...parsed };
+      return {
+        ...DEFAULT_STATE,
+        ...parsed,
+        selectedMonth: new Date().getMonth(),
+        selectedYear: new Date().getFullYear(),
+      };
     }
   } catch (e) {
     console.error(e);
@@ -930,6 +933,39 @@ document.addEventListener("DOMContentLoaded", () => {
     saveState();
     renderAll();
   });
+
+  document
+    .getElementById("btnClearFeedbackHistory")
+    .addEventListener("click", async () => {
+      if (!isAdminActive()) return;
+      if (
+        !confirm(
+          "Hapus seluruh riwayat saran terkirim? Tindakan ini tidak dapat dibatalkan.",
+        )
+      )
+        return;
+
+      if (sb) {
+        try {
+          const { error } = await sb
+            .from("ops_feedback_logs")
+            .delete()
+            .neq("category", "__APP_CONFIG__");
+          if (error) throw error;
+        } catch (err) {
+          alert(
+            "Gagal menghapus riwayat saran dari Cloud: " +
+              (err?.message || err),
+          );
+          return;
+        }
+      }
+
+      state.feedbackLogs = [];
+      saveState();
+      renderWaTab();
+      alert("Riwayat saran terkirim berhasil dihapus.");
+    });
 
   // Admin: Kelola Tugas Zona & Frekuensi Pekanan
   document
@@ -1799,7 +1835,7 @@ function renderWaTab() {
       const roleLabel = p.role === "imam" ? "Imam" : "Marbot";
       const quickUrl = `https://wa.me/${formatWaNumber(p.whatsapp)}?text=${encodeURIComponent(`Assalamu'alaikum *${p.name}* (${roleLabel} Masjid Al-Falah GDC), `)}`;
       return `<div class="contact-card">
-      <div><strong>${p.name}</strong><br/><span style="font-size:11.5px;color:#64748b;">${roleLabel} • ${p.whatsapp}</span></div>
+      <div class="contact-card-info"><strong>${p.name}</strong><br/><span style="font-size:11.5px;color:#64748b;">${roleLabel} • ${p.whatsapp}</span></div>
       <a class="btn btn-sm btn-secondary" href="${quickUrl}" target="_blank" rel="noopener">WA</a>
     </div>`;
     })
@@ -1810,12 +1846,12 @@ function renderWaTab() {
       .slice(0, 10)
       .map(
         (item) => `
-    <li>
-      <div>
+    <li class="history-item">
+      <div class="history-content">
         <strong>Ke: ${item.recipientName}</strong> (${item.category})<br/>
-        <span>${item.message}</span>
+        <span class="history-message">${item.message}</span>
       </div>
-      <span style="font-size:11px;color:#64748b;">${item.senderRole}</span>
+      <span class="history-sender" style="font-size:11px;color:#64748b;">${item.senderRole}</span>
     </li>
   `,
       )
