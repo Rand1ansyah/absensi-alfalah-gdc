@@ -467,12 +467,10 @@ th.sticky-col {
 }
 
 .brand-logo {
-  width: 44px;
-  height: 44px;
+  width: 58px;
+  height: auto;
   object-fit: contain;
-  border-radius: 8px;
-  background-color: #ffffff;
-  padding: 2px;
+  flex-shrink: 0;
 }
 
 ​.sticky-top-shell .app-header,
