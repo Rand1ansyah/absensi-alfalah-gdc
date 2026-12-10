@@ -84,7 +84,7 @@
             <button
               type="button"
               class="btn btn-primary"
-              onclick="window.print()"
+              id="btnPrintMonthlyReport"
             >
               Cetak / PDF
             </button>
@@ -588,6 +588,26 @@
           <div class="card" style="margin-top: 20px">
             <div class="card-header">
               <div>
+                <h2>Kelola Data Ceklis Bulanan</h2>
+                <p class="subtitle" id="checklistMonthLabel"></p>
+                <p class="helper-text">
+                  Menghapus seluruh pengisian ceklis Marbot Roling dan Per
+                  Bagian pada bulan terpilih. Data absensi Imam tidak terhapus.
+                </p>
+              </div>
+              <button
+                type="button"
+                class="btn btn-danger btn-sm"
+                id="btnClearChecklistMonth"
+              >
+                Hapus Ceklis Bulan Ini
+              </button>
+            </div>
+          </div>
+
+          <div class="card" style="margin-top: 20px">
+            <div class="card-header">
+              <div>
                 <h2>Kelola Riwayat Saran</h2>
                 <p class="subtitle">
                   Hapus seluruh riwayat saran terkirim dari penyimpanan
@@ -606,6 +626,8 @@
         </div>
       </section>
     </main>
+
+    <div id="printReport" aria-hidden="true"></div>
 
     <script src="app.js?v=4.1"></script>
   </body>

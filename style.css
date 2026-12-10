@@ -456,6 +456,126 @@ th.sticky-col {
     size: landscape;
     margin: 8mm;
   }
+
+  body > :not(#printReport) {
+    display: none !important;
+  }
+  #printReport {
+    display: block !important;
+    color: #111827;
+    font-size: 9px;
+  }
+  #printReport .print-header {
+    text-align: center;
+    margin-bottom: 12px;
+  }
+  #printReport .print-header h1 {
+    font-size: 16px;
+    margin: 0 0 4px;
+  }
+  #printReport .print-header p,
+  #printReport .print-summary {
+    margin: 0 0 8px;
+    font-size: 10px;
+  }
+  #printReport .print-section:not(:first-of-type) {
+    break-before: page;
+  }
+  #printReport h2 {
+    font-size: 14px;
+    margin: 0 0 5px;
+  }
+  #printReport h3 {
+    font-size: 11px;
+    margin: 10px 0 4px;
+  }
+  #printReport h4 {
+    font-size: 9px;
+    margin: 7px 0 3px;
+  }
+  #printReport .print-table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+    margin: 4px 0 8px;
+  }
+  #printReport .print-table th,
+  #printReport .print-table td {
+    border: 1px solid #94a3b8;
+    padding: 3px 4px;
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
+  #printReport .print-table th {
+    background: #e2e8f0;
+    font-weight: 700;
+  }
+  #printReport .print-imam-table th:first-child,
+  #printReport .print-imam-table tbody th,
+  #printReport .print-detail-table th:first-child,
+  #printReport .print-detail-table td:first-child {
+    text-align: left;
+  }
+  #printReport .print-imam-table th:first-child {
+    width: 19%;
+  }
+  #printReport .print-detail-table {
+    table-layout: auto;
+  }
+  #printReport .print-detail-table th,
+  #printReport .print-detail-table td {
+    text-align: left;
+  }
+  #printReport .print-checklist-table th:first-child {
+    width: 28%;
+    text-align: left;
+  }
+  #printReport .print-checklist-table td {
+    width: auto;
+  }
+  #printReport .print-status {
+    font-weight: 700;
+  }
+  #printReport .print-status.hadir,
+  #printReport .print-status.done {
+    color: #166534;
+    background: #dcfce7;
+  }
+  #printReport .print-status.badal,
+  #printReport .print-status.cross {
+    color: #b91c1c;
+    background: #fee2e2;
+  }
+  #printReport .print-status.izin {
+    color: #1d4ed8;
+    background: #dbeafe;
+  }
+  #printReport .print-status.libur {
+    color: #92400e;
+    background: #fef3c7;
+  }
+  #printReport .print-empty,
+  #printReport .print-muted {
+    color: #64748b;
+  }
+  #printReport .print-week {
+    break-inside: avoid-page;
+  }
+  #printReport .print-week h4,
+  #printReport .print-shift-title {
+    break-after: avoid-page;
+  }
+  #printReport .print-notes {
+    margin: 4px 0 8px;
+    padding-left: 18px;
+  }
+  #printReport .print-notes li {
+    margin-bottom: 3px;
+  }
+}
+
+#printReport {
+  display: none;
 }
 
 .btn-danger {
