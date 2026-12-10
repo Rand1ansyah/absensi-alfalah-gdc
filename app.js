@@ -935,7 +935,9 @@ document.addEventListener("DOMContentLoaded", () => {
         );
         saveState();
         renderAll();
-        alert(`Data ceklis Marbot bulan ${period} berhasil dihapus dari Supabase.`);
+        alert(
+          `Data ceklis Marbot bulan ${period} berhasil dihapus dari Supabase.`,
+        );
       } catch (error) {
         alert("Gagal menghapus data ceklis: " + error.message);
       } finally {
@@ -1394,9 +1396,8 @@ function renderImamTab() {
 
   const jOk = jumatHadir.size >= 3;
   const sesiAktif = Math.max(days * PRAYER_TIMES.length - libur, 0);
-  const persentaseIzin = sesiAktif > 0
-    ? Math.round((izin / sesiAktif) * 100)
-    : 0;
+  const persentaseIzin =
+    sesiAktif > 0 ? Math.round((izin / sesiAktif) * 100) : 0;
   document.getElementById("imamKpiGrid").innerHTML = `
     <div class="kpi-card"><div class="kpi-label">Hadir Utama</div><div class="kpi-value">${hadir}</div><div class="kpi-sub">Sesi shalat</div></div>
     <div class="kpi-card"><div class="kpi-label">Tidak Hadir</div><div class="kpi-value">${badal}</div><div class="kpi-sub">Senin-Kamis Dzuhur/Asar</div></div>
@@ -1948,49 +1949,49 @@ function renderAreaTab() {
         renderAreaTab();
         if (sb) {
           try {
+            const dNum = parseInt(cell.dataset.day, 10);
+            const tIdxStr = cell.dataset.task;
             const isCrossVal = nextVal === "cross";
-            const { error: upsertError } = await sb
-              .from("ops_marbot_checklists")
-              .upsert(
-                {
-                  checklist_type: "area_monthly",
-                  month_key: mKey,
-                  marbot_id: picId || null,
-                  area_key: areaKey,
-                  day_num: parseInt(cell.dataset.day, 10),
-                  shift_code: shift,
-                  task_ref: isCrossVal
-                    ? `CROSS__area_${cell.dataset.task}`
-                    : `area_${cell.dataset.task}`,
-                  is_checked: nextVal === true,
-                  updated_at: new Date().toISOString(),
-                },
-                {
-                  onConflict:
-                    "checklist_type,month_key,marbot_id,area_key,day_num,shift_code,task_ref",
-                },
-              );
-            if (upsertError)
-              throw new Error(upsertError.message || "Gagal menyimpan ceklis");
-            const oppositeRef = isCrossVal
-              ? `area_${cell.dataset.task}`
-              : `CROSS__area_${cell.dataset.task}`;
-            const { error: deleteError } = await sb
+
+            const { error: delErr } = await sb
               .from("ops_marbot_checklists")
               .delete()
               .eq("checklist_type", "area_monthly")
               .eq("month_key", mKey)
               .eq("area_key", areaKey)
-              .eq("day_num", parseInt(cell.dataset.day, 10))
+              .eq("day_num", dNum)
               .eq("shift_code", shift)
-              .eq("task_ref", oppositeRef);
-            if (deleteError)
-              throw new Error(
-                deleteError.message || "Gagal membersihkan status ceklis lama",
-              );
-            pendingAreaChecks.delete(k);
+              .in("task_ref", [`area_${tIdxStr}`, `CROSS__area_${tIdxStr}`]);
+
+            if (delErr) throw delErr;
+
+            if (nextVal === true || isCrossVal) {
+              const { error: insErr } = await sb
+                .from("ops_marbot_checklists")
+                .insert([
+                  {
+                    checklist_type: "area_monthly",
+                    month_key: mKey,
+                    marbot_id: picId || null,
+                    area_key: areaKey,
+                    day_num: dNum,
+                    shift_code: shift,
+                    task_ref: isCrossVal
+                      ? `CROSS__area_${tIdxStr}`
+                      : `area_${tIdxStr}`,
+                    is_checked: nextVal === true,
+                    updated_at: new Date().toISOString(),
+                  },
+                ]);
+
+              if (insErr) throw insErr;
+            }
           } catch (error) {
-            alert("Gagal menyimpan ceklis: " + error.message);
+            alert("Gagal menyimpan ceklis bagian: " + (error.message || error));
+          } finally {
+            if (typeof pendingAreaChecks !== "undefined") {
+              pendingAreaChecks.delete(k);
+            }
           }
         }
       });
@@ -2051,7 +2052,9 @@ function renderImamPrintSection(imam, year, month, days, mKey) {
     return note
       ? `<li><strong>${escapeReportHtml(prayer.name)}:</strong> ${escapeReportHtml(note)}</li>`
       : "";
-  }).filter(Boolean).join("");
+  })
+    .filter(Boolean)
+    .join("");
   const izinReport = izinRows.length
     ? `<table class="print-table print-detail-table">
         <thead><tr><th>Tanggal</th><th>Waktu Shalat</th><th>Keterangan Izin</th></tr></thead>
@@ -2081,54 +2084,72 @@ function getPrintWeekRanges(days) {
 }
 
 function renderMarbotRollingPrint(marbot, zone, year, month, days, mKey) {
-  const weekReports = getPrintWeekRanges(days).map(([start, end], weekIndex) => {
-    const dates = [];
-    for (let day = start; day <= end; day++) {
-      dates.push({ day, dow: getDayOfWeek(year, month, day) });
-    }
+  const weekReports = getPrintWeekRanges(days)
+    .map(([start, end], weekIndex) => {
+      const dates = [];
+      for (let day = start; day <= end; day++) {
+        dates.push({ day, dow: getDayOfWeek(year, month, day) });
+      }
 
-    const taskNames = [];
-    dates.forEach(({ dow }) => {
-      [...zone.dailyBase, ...(zone.extraByDay[dow] || [])].forEach((task) => {
-        if (!taskNames.includes(task.name)) taskNames.push(task.name);
+      const taskNames = [];
+      dates.forEach(({ dow }) => {
+        [...zone.dailyBase, ...(zone.extraByDay[dow] || [])].forEach((task) => {
+          if (!taskNames.includes(task.name)) taskNames.push(task.name);
+        });
       });
-    });
 
-    const taskRows = taskNames.map((taskName) => {
-      const cells = dates.map(({ day, dow }) => {
-        const tasks = [...zone.dailyBase, ...(zone.extraByDay[dow] || [])];
-        const taskIndex = tasks.findIndex((task) => task.name === taskName);
-        if (taskIndex < 0) return `<td colspan="2" class="print-empty">-</td>`;
-        const task = tasks[taskIndex];
-        const active = isDateActiveForFreq(day, task.freq || "daily", task.weekMode || "auto");
-        const libur = !!state.marbotLiburDays?.[`${mKey}_${marbot.id}_${day}`];
-        return ["P", "S"].map((shift) => {
-          let symbol = "·";
-          let status = "empty";
-          if (libur) {
-            symbol = "L";
-            status = "libur";
-          } else if (!active) {
-            symbol = "-";
-            status = "empty";
-          } else {
-            const key = `${mKey}_${marbot.id}_${day}_${taskIndex}_${shift}`;
-            const value = state.marbotChecks[key];
-            if (value === true) {
-              symbol = "✓";
-              status = "done";
-            } else if (value === "cross") {
-              symbol = "✗";
-              status = "cross";
-            }
-          }
-          return `<td class="print-status ${status}">${symbol}</td>`;
-        }).join("");
-      }).join("");
-      return `<tr><th>${escapeReportHtml(taskName)}</th>${cells}</tr>`;
-    }).join("");
+      const taskRows = taskNames
+        .map((taskName) => {
+          const cells = dates
+            .map(({ day, dow }) => {
+              const tasks = [
+                ...zone.dailyBase,
+                ...(zone.extraByDay[dow] || []),
+              ];
+              const taskIndex = tasks.findIndex(
+                (task) => task.name === taskName,
+              );
+              if (taskIndex < 0)
+                return `<td colspan="2" class="print-empty">-</td>`;
+              const task = tasks[taskIndex];
+              const active = isDateActiveForFreq(
+                day,
+                task.freq || "daily",
+                task.weekMode || "auto",
+              );
+              const libur =
+                !!state.marbotLiburDays?.[`${mKey}_${marbot.id}_${day}`];
+              return ["P", "S"]
+                .map((shift) => {
+                  let symbol = "·";
+                  let status = "empty";
+                  if (libur) {
+                    symbol = "L";
+                    status = "libur";
+                  } else if (!active) {
+                    symbol = "-";
+                    status = "empty";
+                  } else {
+                    const key = `${mKey}_${marbot.id}_${day}_${taskIndex}_${shift}`;
+                    const value = state.marbotChecks[key];
+                    if (value === true) {
+                      symbol = "✓";
+                      status = "done";
+                    } else if (value === "cross") {
+                      symbol = "✗";
+                      status = "cross";
+                    }
+                  }
+                  return `<td class="print-status ${status}">${symbol}</td>`;
+                })
+                .join("");
+            })
+            .join("");
+          return `<tr><th>${escapeReportHtml(taskName)}</th>${cells}</tr>`;
+        })
+        .join("");
 
-    return `<div class="print-week">
+      return `<div class="print-week">
       <h4>Pekan ${weekIndex + 1} — Tanggal ${start}–${end}</h4>
       <table class="print-table print-checklist-table">
         <thead>
@@ -2138,7 +2159,8 @@ function renderMarbotRollingPrint(marbot, zone, year, month, days, mKey) {
         <tbody>${taskRows}</tbody>
       </table>
     </div>`;
-  }).join("");
+    })
+    .join("");
 
   return `<section class="print-section">
     <h2>Ceklis Marbot Roling — ${escapeReportHtml(marbot.name)}</h2>
@@ -2147,48 +2169,65 @@ function renderMarbotRollingPrint(marbot, zone, year, month, days, mKey) {
   </section>`;
 }
 
-function renderAreaPrintSection(areaKey, area, rotation, year, month, days, mKey) {
+function renderAreaPrintSection(
+  areaKey,
+  area,
+  rotation,
+  year,
+  month,
+  days,
+  mKey,
+) {
   const picId = rotation[area.zoneId];
   const pic = state.personnel.find((person) => person.id === picId);
-  const shiftReports = ["P", "S"].map((shift) => {
-    const weekReports = getPrintWeekRanges(days).map(([start, end], weekIndex) => {
-      const dates = [];
-      for (let day = start; day <= end; day++) dates.push(day);
-      const rows = area.tasks.map((task, taskIndex) => {
-        const cells = dates.map((day) => {
-          const libur = !!state.marbotLiburDays?.[`${mKey}_${picId || 0}_${day}`];
-          let symbol = "·";
-          let status = "empty";
-          if (libur) {
-            symbol = "L";
-            status = "libur";
-          } else {
-            const key = `${mKey}_${areaKey}_${shift}_${taskIndex}_${day}`;
-            const value = state.areaChecks[key];
-            if (value === true) {
-              symbol = "✓";
-              status = "done";
-            } else if (value === "cross") {
-              symbol = "✗";
-              status = "cross";
-            }
-          }
-          return `<td class="print-status ${status}">${symbol}</td>`;
-        }).join("");
-        return `<tr><th>${escapeReportHtml(task.name)}</th>${cells}</tr>`;
-      }).join("");
+  const shiftReports = ["P", "S"]
+    .map((shift) => {
+      const weekReports = getPrintWeekRanges(days)
+        .map(([start, end], weekIndex) => {
+          const dates = [];
+          for (let day = start; day <= end; day++) dates.push(day);
+          const rows = area.tasks
+            .map((task, taskIndex) => {
+              const cells = dates
+                .map((day) => {
+                  const libur =
+                    !!state.marbotLiburDays?.[`${mKey}_${picId || 0}_${day}`];
+                  let symbol = "·";
+                  let status = "empty";
+                  if (libur) {
+                    symbol = "L";
+                    status = "libur";
+                  } else {
+                    const key = `${mKey}_${areaKey}_${shift}_${taskIndex}_${day}`;
+                    const value = state.areaChecks[key];
+                    if (value === true) {
+                      symbol = "✓";
+                      status = "done";
+                    } else if (value === "cross") {
+                      symbol = "✗";
+                      status = "cross";
+                    }
+                  }
+                  return `<td class="print-status ${status}">${symbol}</td>`;
+                })
+                .join("");
+              return `<tr><th>${escapeReportHtml(task.name)}</th>${cells}</tr>`;
+            })
+            .join("");
 
-      return `<div class="print-week">
+          return `<div class="print-week">
         <h4>Pekan ${weekIndex + 1} — Tanggal ${start}–${end}</h4>
         <table class="print-table print-checklist-table">
           <thead><tr><th>Tugas</th>${dates.map((day) => `<th>${day} ${MONTH_NAMES[month].slice(0, 3)}</th>`).join("")}</tr></thead>
           <tbody>${rows}</tbody>
         </table>
       </div>`;
-    }).join("");
+        })
+        .join("");
 
-    return `<h4 class="print-shift-title">Shift ${shift === "P" ? "Pagi" : "Sore"}</h4>${weekReports}`;
-  }).join("");
+      return `<h4 class="print-shift-title">Shift ${shift === "P" ? "Pagi" : "Sore"}</h4>${weekReports}`;
+    })
+    .join("");
 
   return `<section class="print-section">
     <h2>Ceklis Per Bagian — ${escapeReportHtml(area.title)}</h2>
@@ -2228,10 +2267,12 @@ function downloadMonthlyReport() {
     <p class="print-legend">H Hadir Imam | Ceklis = tugas selesai | B Badal | I Izin | L Libur | X Tidak dikerjakan | . Belum diisi | - Tidak dijadwalkan</p>
   </header>
   ${imams.map((imam) => renderImamPrintSection(imam, year, month, days, mKey)).join("")}
-  ${marbots.map((marbot) => {
-    const zone = getZoneForMarbotId(marbot.id, year, month);
-    return renderMarbotRollingPrint(marbot, zone, year, month, days, mKey);
-  }).join("")}
+  ${marbots
+    .map((marbot) => {
+      const zone = getZoneForMarbotId(marbot.id, year, month);
+      return renderMarbotRollingPrint(marbot, zone, year, month, days, mKey);
+    })
+    .join("")}
   ${areaReports}`;
 
   const originalStyle = report.getAttribute("style");
