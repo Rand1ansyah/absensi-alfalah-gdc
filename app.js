@@ -544,7 +544,9 @@ async function flushPendingAreaChecks() {
     const taskRef =
       value === "cross"
         ? `CROSS__area_${matched.taskIndex}`
-        : `area_${matched.taskIndex}`;
+        : value === "libur"
+          ? `LIBUR__area_${matched.taskIndex}`
+          : `area_${matched.taskIndex}`;
 
     try {
       const { error: delErr } = await sb
@@ -558,10 +560,11 @@ async function flushPendingAreaChecks() {
         .in("task_ref", [
           `area_${matched.taskIndex}`,
           `CROSS__area_${matched.taskIndex}`,
+          `LIBUR__area_${matched.taskIndex}`,
         ]);
       if (delErr) throw delErr;
 
-      if (value === true || value === "cross") {
+      if (value === true || value === "cross" || value === "libur") {
         const { error: upsertErr } = await sb
           .from("ops_marbot_checklists")
           .insert([
@@ -654,10 +657,8 @@ async function syncFromSupabase() {
     const cloudAreaValues = new Map();
     chk.forEach((r) => {
       if (r.checklist_type === "marbot_daily") {
-        if (
-          r.shift_code === "L" ||
-          String(r.task_ref || "").startsWith("LIBUR_D_")
-        ) {
+        const rawRef = String(r.task_ref || "");
+        if (r.shift_code === "L" || rawRef.startsWith("LIBUR_D_")) {
           if (r.is_checked) {
             state.marbotLiburDays[
               `${r.month_key}_${r.marbot_id}_${r.day_num}`
@@ -665,22 +666,34 @@ async function syncFromSupabase() {
           }
           return;
         }
-        const rawRef = String(r.task_ref || "");
+        const isLiburRef = rawRef.startsWith("LIBUR__t_");
+        const isLiburChecked = isLiburRef && r.is_checked;
         const isCrossRef = rawRef.startsWith("CROSS__");
-        const idxStr = rawRef.replace(/^CROSS__/, "").replace(/^t_/, "");
+        const idxStr = rawRef
+          .replace(/^LIBUR__/, "")
+          .replace(/^CROSS__/, "")
+          .replace(/^t_/, "");
         const k = `${r.month_key}_${r.marbot_id}_${r.day_num}_${idxStr}_${r.shift_code}`;
-        if (isCrossRef) {
+        if (isLiburChecked) {
+          state.marbotChecks[k] = "libur";
+        } else if (isCrossRef) {
           state.marbotChecks[k] = "cross";
         } else if (r.is_checked) {
           state.marbotChecks[k] = true;
         }
       } else if (r.checklist_type === "area_monthly") {
         const rawRef = String(r.task_ref || "");
+        const isLiburRef = rawRef.startsWith("LIBUR__area_");
         const isCrossRef = rawRef.startsWith("CROSS__");
-        const idxStr = rawRef.replace(/^CROSS__/, "").replace(/^area_/, "");
+        const idxStr = rawRef
+          .replace(/^LIBUR__/, "")
+          .replace(/^CROSS__/, "")
+          .replace(/^area_/, "");
         const k = `${r.month_key}_${r.area_key}_${r.shift_code}_${idxStr}_${r.day_num}`;
         if (pendingAreaChecks.has(k)) return;
-        if (isCrossRef) {
+        if (isLiburRef && r.is_checked) {
+          state.areaChecks[k] = "libur";
+        } else if (isCrossRef) {
           state.areaChecks[k] = "cross";
         } else if (r.is_checked) {
           state.areaChecks[k] = true;
@@ -694,13 +707,15 @@ async function syncFromSupabase() {
   }
   if (typeof pendingMarbotChecks !== "undefined") {
     pendingMarbotChecks.forEach((val, key) => {
-      if (val === true || val === "cross") state.marbotChecks[key] = val;
+      if (val === true || val === "cross" || val === "libur")
+        state.marbotChecks[key] = val;
       else delete state.marbotChecks[key];
     });
   }
   if (typeof pendingAreaChecks !== "undefined") {
     pendingAreaChecks.forEach((val, key) => {
-      if (val === true || val === "cross") state.areaChecks[key] = val;
+      if (val === true || val === "cross" || val === "libur")
+        state.areaChecks[key] = val;
       else delete state.areaChecks[key];
     });
   }
@@ -1632,7 +1647,7 @@ function renderMarbotModeSwitcherHtml(editable) {
     <div class="marbot-mode-bar">
       <span style="font-size:12px;color:#475569;font-weight:600;">Mode Isi:</span>
       <button type="button" class="marbot-mode-btn ${marbotClickMode === "check" ? "active-check" : ""}" data-set-mb-mode="check">✓ Ceklis Tugas</button>
-      <button type="button" class="marbot-mode-btn ${marbotClickMode === "libur" ? "active-libur" : ""}" data-set-mb-mode="libur">L Tandai Libur (1 Hari)</button>
+      <button type="button" class="marbot-mode-btn ${marbotClickMode === "libur" ? "active-libur" : ""}" data-set-mb-mode="libur">L Tandai Libur (1 Sel)</button>
       ${crossBtnHtml}
     </div>
   `;
@@ -1647,39 +1662,6 @@ function bindMarbotModeSwitcher(containerEl, rerenderFn) {
   });
 }
 
-async function toggleMarbotLiburCloud(mKey, mbId, dayNum, isLiburVal) {
-  if (!sb) return;
-  const taskRef = `LIBUR_D_${dayNum}`;
-  if (isLiburVal) {
-    const { error } = await sb.from("ops_marbot_checklists").upsert(
-      {
-        checklist_type: "marbot_daily",
-        month_key: mKey,
-        marbot_id: mbId,
-        day_num: dayNum,
-        shift_code: "L",
-        task_ref: taskRef,
-        is_checked: true,
-      },
-      {
-        onConflict:
-          "checklist_type,month_key,marbot_id,area_key,day_num,shift_code,task_ref",
-      },
-    );
-    if (error) throw new Error(error.message || "Gagal menyimpan status libur");
-  } else {
-    const { error } = await sb
-      .from("ops_marbot_checklists")
-      .delete()
-      .eq("checklist_type", "marbot_daily")
-      .eq("month_key", mKey)
-      .eq("marbot_id", mbId)
-      .eq("day_num", dayNum)
-      .eq("task_ref", taskRef);
-    if (error)
-      throw new Error(error.message || "Gagal membatalkan status libur");
-  }
-}
 function renderMarbotTab() {
   const year = state.selectedYear,
     month = state.selectedMonth,
@@ -1768,17 +1750,6 @@ function renderMarbotTab() {
       dates.forEach((d) => {
         const isScheduled = isDateActiveForFreq(d, tFreq, tWeekMode);
         ["P", "S"].forEach((sh) => {
-          const liburKey = `${mKey}_${mbId}_${d}`;
-          const isLiburDay = !!(
-            state.marbotLiburDays && state.marbotLiburDays[liburKey]
-          );
-
-          if (isLiburDay) {
-            const cursorStyle = editable ? "" : "cursor: default;";
-            html += `<td class="chk-cell is-libur" style="${cursorStyle}" data-day="${d}" data-libur="1" title="Libur (Klik saat Mode Libur untuk batalkan)">L</td>`;
-            return;
-          }
-
           if (!isScheduled) {
             html += `<td class="chk-cell off-schedule" title="Tidak dijadwalkan pada pekan ini">-</td>`;
             return;
@@ -1786,11 +1757,15 @@ function renderMarbotTab() {
           const k = `${mKey}_${mbId}_${d}_${tIdx}_${sh}`;
           const cellVal = state.marbotChecks[k];
           const isCross = cellVal === "cross";
+          const isLibur = cellVal === "libur";
           const checked = cellVal === true;
           total++;
           if (checked) done++;
 
-          if (isCross) {
+          if (isLibur) {
+            const cursorStyle = editable ? "" : "cursor: default;";
+            html += `<td class="chk-cell is-libur" style="${cursorStyle}" data-k="${k}" data-day="${d}" data-shift="${sh}" data-task="${tIdx}" title="Libur (klik sel ini untuk membatalkan)">L</td>`;
+          } else if (isCross) {
             const lockTitle = isAdminActive()
               ? "Silang Merah Admin (Klik saat Mode Silang Merah untuk batalkan)"
               : "Terkunci oleh Admin (Tidak dikerjakan)";
@@ -1829,28 +1804,61 @@ function renderMarbotTab() {
         cell.addEventListener("click", async () => {
           if (!canEditMarbotChecklist()) return;
           const dNum = parseInt(cell.dataset.day, 10);
-          if (marbotClickMode === "libur") {
-            if (!state.marbotLiburDays) state.marbotLiburDays = {};
-            const liburKey = `${mKey}_${mbId}_${dNum}`;
-            const nextLibur = !state.marbotLiburDays[liburKey];
-            if (nextLibur) state.marbotLiburDays[liburKey] = true;
-            else delete state.marbotLiburDays[liburKey];
-            pendingMarbotLibur.set(liburKey, nextLibur);
-            saveState();
-            renderMarbotTab();
-            try {
-              await toggleMarbotLiburCloud(mKey, mbId, dNum, nextLibur);
-              pendingMarbotLibur.delete(liburKey);
-            } catch (error) {
-              alert("Gagal menyimpan status libur: " + error.message);
-            }
-            return;
-          }
           const k = cell.dataset.k;
+          const shCode = cell.dataset.shift;
+          const tIdxStr = cell.dataset.task;
           if (state.marbotChecks[k] === "cross" && !isAdminActive()) {
             alert(
               "Bagian pekerjaan ini telah dikunci (Silang Merah) oleh Admin dan tidak dapat diubah.",
             );
+            return;
+          }
+          if (marbotClickMode === "libur") {
+            const nextValue = state.marbotChecks[k] === "libur" ? false : "libur";
+            if (nextValue) state.marbotChecks[k] = nextValue;
+            else delete state.marbotChecks[k];
+            pendingMarbotChecks.set(k, nextValue);
+            saveState();
+            renderMarbotTab();
+            if (sb) {
+              try {
+                const { error: delErr } = await sb
+                  .from("ops_marbot_checklists")
+                  .delete()
+                  .eq("checklist_type", "marbot_daily")
+                  .eq("month_key", mKey)
+                  .eq("marbot_id", mbId)
+                  .eq("day_num", dNum)
+                  .eq("shift_code", shCode)
+                  .in("task_ref", [
+                    `t_${tIdxStr}`,
+                    `CROSS__t_${tIdxStr}`,
+                    `LIBUR__t_${tIdxStr}`,
+                  ]);
+                if (delErr) throw delErr;
+                if (nextValue === "libur") {
+                  const { error: insErr } = await sb
+                    .from("ops_marbot_checklists")
+                    .insert([
+                      {
+                        checklist_type: "marbot_daily",
+                        month_key: mKey,
+                        marbot_id: mbId,
+                        area_key: zone.id || "roling",
+                        day_num: dNum,
+                        shift_code: shCode,
+                        task_ref: `LIBUR__t_${tIdxStr}`,
+                        is_checked: true,
+                        updated_at: new Date().toISOString(),
+                      },
+                    ]);
+                  if (insErr) throw insErr;
+                }
+                pendingMarbotChecks.delete(k);
+              } catch (error) {
+                alert("Gagal menyimpan status libur: " + error.message);
+              }
+            }
             return;
           }
 
@@ -1872,8 +1880,6 @@ function renderMarbotTab() {
           if (sb) {
             try {
               const dNum = parseInt(cell.dataset.day, 10);
-              const shCode = cell.dataset.shift;
-              const tIdxStr = cell.dataset.task;
               const isCrossVal = nextVal === "cross";
 
               const { error: delErr } = await sb
@@ -1884,7 +1890,11 @@ function renderMarbotTab() {
                 .eq("marbot_id", mbId)
                 .eq("day_num", dNum)
                 .eq("shift_code", shCode)
-                .in("task_ref", [`t_${tIdxStr}`, `CROSS__t_${tIdxStr}`]);
+                .in("task_ref", [
+                  `t_${tIdxStr}`,
+                  `CROSS__t_${tIdxStr}`,
+                  `LIBUR__t_${tIdxStr}`,
+                ]);
 
               if (delErr) throw delErr;
 
@@ -1958,21 +1968,16 @@ function renderAreaTab() {
     const tName = taskObj.name;
     html += `<tr><td>${idx + 1}</td><td class="sticky-col">${tName}</td>`;
     for (let d = 1; d <= days; d++) {
-      const liburKey = `${mKey}_${picId || 0}_${d}`;
-      const isLiburDay = !!(
-        state.marbotLiburDays && state.marbotLiburDays[liburKey]
-      );
       const cursorStyle = editable ? "" : "cursor: default;";
-      if (isLiburDay) {
-        html += `<td class="chk-cell is-libur" style="${cursorStyle}" data-day="${d}" title="Hari Libur Marbot">L</td>`;
-        continue;
-      }
       const k = `${mKey}_${areaKey}_${shift}_${idx}_${d}`;
       const cellVal = state.areaChecks[k];
       const isCross = cellVal === "cross";
+      const isLibur = cellVal === "libur";
       const ch = cellVal === true;
 
-      if (isCross) {
+      if (isLibur) {
+        html += `<td class="chk-cell is-libur" style="${cursorStyle}" data-k="${k}" data-day="${d}" data-task="${idx}" title="Libur (klik sel ini untuk membatalkan)">L</td>`;
+      } else if (isCross) {
         const lockTitle = isAdminActive()
           ? "Silang Merah Admin (Klik saat Mode Silang Merah untuk batalkan)"
           : "Terkunci oleh Admin (Tidak dikerjakan)";
@@ -1992,32 +1997,60 @@ function renderAreaTab() {
       cell.addEventListener("click", async () => {
         if (!canEditMarbotChecklist()) return;
         const dNum = parseInt(cell.dataset.day, 10);
-        if (marbotClickMode === "libur") {
-          if (!state.marbotLiburDays) state.marbotLiburDays = {};
-          const liburKey = `${mKey}_${picId || 0}_${dNum}`;
-          const nextLibur = !state.marbotLiburDays[liburKey];
-          if (nextLibur) state.marbotLiburDays[liburKey] = true;
-          else delete state.marbotLiburDays[liburKey];
-          pendingMarbotLibur.set(liburKey, nextLibur);
-          saveState();
-          renderAreaTab();
-          if (picId) {
-            try {
-              await toggleMarbotLiburCloud(mKey, picId, dNum, nextLibur);
-              pendingMarbotLibur.delete(liburKey);
-            } catch (error) {
-              alert("Gagal menyimpan status libur: " + error.message);
-            }
-          } else {
-            pendingMarbotLibur.delete(liburKey);
-          }
-          return;
-        }
         const k = cell.dataset.k;
+        const tIdxStr = cell.dataset.task;
         if (state.areaChecks[k] === "cross" && !isAdminActive()) {
           alert(
             "Bagian pekerjaan ini telah dikunci (Silang Merah) oleh Admin dan tidak dapat diubah.",
           );
+          return;
+        }
+        if (marbotClickMode === "libur") {
+          const nextValue = state.areaChecks[k] === "libur" ? false : "libur";
+          if (nextValue) state.areaChecks[k] = nextValue;
+          else delete state.areaChecks[k];
+          pendingAreaChecks.set(k, nextValue);
+          saveState();
+          renderAreaTab();
+          if (sb) {
+            try {
+              const { error: delErr } = await sb
+                .from("ops_marbot_checklists")
+                .delete()
+                .eq("checklist_type", "area_monthly")
+                .eq("month_key", mKey)
+                .eq("area_key", areaKey)
+                .eq("day_num", dNum)
+                .eq("shift_code", shift)
+                .in("task_ref", [
+                  `area_${tIdxStr}`,
+                  `CROSS__area_${tIdxStr}`,
+                  `LIBUR__area_${tIdxStr}`,
+                ]);
+              if (delErr) throw delErr;
+              if (nextValue === "libur") {
+                const { error: insErr } = await sb
+                  .from("ops_marbot_checklists")
+                  .insert([
+                    {
+                      checklist_type: "area_monthly",
+                      month_key: mKey,
+                      marbot_id: picId || null,
+                      area_key: areaKey,
+                      day_num: dNum,
+                      shift_code: shift,
+                      task_ref: `LIBUR__area_${tIdxStr}`,
+                      is_checked: true,
+                      updated_at: new Date().toISOString(),
+                    },
+                  ]);
+                if (insErr) throw insErr;
+              }
+              pendingAreaChecks.delete(k);
+            } catch (error) {
+              alert("Gagal menyimpan status libur: " + error.message);
+            }
+          }
           return;
         }
 
@@ -2045,6 +2078,7 @@ function renderAreaTab() {
             const oppositeTaskRefs = [
               `area_${tIdxStr}`,
               `CROSS__area_${tIdxStr}`,
+              `LIBUR__area_${tIdxStr}`,
             ];
             const { error: delErr } = await sb
               .from("ops_marbot_checklists")
@@ -2209,21 +2243,19 @@ function renderMarbotRollingPrint(marbot, zone, year, month, days, mKey) {
                 task.freq || "daily",
                 task.weekMode || "auto",
               );
-              const libur =
-                !!state.marbotLiburDays?.[`${mKey}_${marbot.id}_${day}`];
               return ["P", "S"]
                 .map((shift) => {
                   let symbol = "·";
                   let status = "empty";
-                  if (libur) {
+                  const key = `${mKey}_${marbot.id}_${day}_${taskIndex}_${shift}`;
+                  const value = state.marbotChecks[key];
+                  if (value === "libur") {
                     symbol = "L";
                     status = "libur";
                   } else if (!active) {
                     symbol = "-";
                     status = "empty";
                   } else {
-                    const key = `${mKey}_${marbot.id}_${day}_${taskIndex}_${shift}`;
-                    const value = state.marbotChecks[key];
                     if (value === true) {
                       symbol = "✓";
                       status = "done";
@@ -2282,16 +2314,14 @@ function renderAreaPrintSection(
             .map((task, taskIndex) => {
               const cells = dates
                 .map((day) => {
-                  const libur =
-                    !!state.marbotLiburDays?.[`${mKey}_${picId || 0}_${day}`];
                   let symbol = "·";
                   let status = "empty";
-                  if (libur) {
+                  const key = `${mKey}_${areaKey}_${shift}_${taskIndex}_${day}`;
+                  const value = state.areaChecks[key];
+                  if (value === "libur") {
                     symbol = "L";
                     status = "libur";
                   } else {
-                    const key = `${mKey}_${areaKey}_${shift}_${taskIndex}_${day}`;
-                    const value = state.areaChecks[key];
                     if (value === true) {
                       symbol = "✓";
                       status = "done";
