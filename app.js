@@ -626,11 +626,20 @@ async function syncFromSupabase() {
     });
   }
 
-  const { data: chk } = await sb
-    .from("ops_marbot_checklists")
-    .select("*")
-    .eq("month_key", mKey)
-    .limit(5000);
+  let chk = [];
+  let chkFrom = 0;
+  while (true) {
+    const { data: chkPage, error: chkPageErr } = await sb
+      .from("ops_marbot_checklists")
+      .select("*")
+      .eq("month_key", mKey)
+      .order("id", { ascending: true })
+      .range(chkFrom, chkFrom + 999);
+    if (chkPageErr || !chkPage || chkPage.length === 0) break;
+    chk = chk.concat(chkPage);
+    if (chkPage.length < 1000) break;
+    chkFrom += 1000;
+  }
   if (!state.marbotLiburDays) state.marbotLiburDays = {};
   Object.keys(state.marbotLiburDays).forEach((k) => {
     if (k.startsWith(mKey + "_")) delete state.marbotLiburDays[k];
