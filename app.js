@@ -511,6 +511,7 @@ function scheduleAdminConfigSync() {
 const pendingMarbotChecks = new Map();
 const pendingAreaChecks = new Map();
 const pendingMarbotLibur = new Map();
+const areaMutationVersions = new Map();
 
 async function flushPendingAreaChecks() {
   if (!sb || pendingAreaChecks.size === 0) return;
@@ -648,6 +649,7 @@ async function syncFromSupabase() {
     if (k.startsWith(mKey + "_")) delete state.areaChecks[k];
   });
   if (chk) {
+    const cloudAreaValues = new Map();
     chk.forEach((r) => {
       if (r.checklist_type === "marbot_daily") {
         if (
@@ -675,11 +677,32 @@ async function syncFromSupabase() {
         const isCrossRef = rawRef.startsWith("CROSS__");
         const idxStr = rawRef.replace(/^CROSS__/, "").replace(/^area_/, "");
         const k = `${r.month_key}_${r.area_key}_${r.shift_code}_${idxStr}_${r.day_num}`;
+        cloudAreaValues.set(k, isCrossRef ? "cross" : r.is_checked ? true : false);
         if (isCrossRef) {
+          if (areaMutationVersions.has(k)) return;
           state.areaChecks[k] = "cross";
         } else if (r.is_checked) {
+          if (areaMutationVersions.has(k)) return;
           state.areaChecks[k] = true;
         }
+      }
+    });
+    areaMutationVersions.forEach((localValue, k) => {
+      const cloudValue = cloudAreaValues.get(k);
+      if (localValue === false) {
+        if (!cloudAreaValues.has(k)) {
+          areaMutationVersions.delete(k);
+          pendingAreaChecks.delete(k);
+        } else {
+          state.areaChecks[k] = false;
+          delete state.areaChecks[k];
+        }
+      } else if (cloudValue === localValue) {
+        state.areaChecks[k] = localValue;
+        areaMutationVersions.delete(k);
+        pendingAreaChecks.delete(k);
+      } else {
+        state.areaChecks[k] = localValue;
       }
     });
   }
@@ -2025,6 +2048,7 @@ function renderAreaTab() {
           delete state.areaChecks[k];
         }
         pendingAreaChecks.set(k, nextVal);
+        areaMutationVersions.set(k, nextVal);
         saveState();
         renderAreaTab();
         if (sb) {
