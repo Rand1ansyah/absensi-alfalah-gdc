@@ -507,9 +507,16 @@ function scheduleAdminConfigSync() {
     pushAdminConfigToSupabase();
   }, 600);
 }
+
+const pendingMarbotChecks = new Map();
+const pendingAreaChecks = new Map();
+
 async function syncFromSupabase() {
   if (!sb) {
     setSyncStatus("Mode Lokal / Offline");
+    return;
+  }
+  if (isUserCurrentlyTyping()) {
     return;
   }
   setSyncStatus("Menyinkronkan data dari Supabase...");
@@ -636,6 +643,17 @@ async function syncFromSupabase() {
   if (isUserCurrentlyTyping()) {
     return;
   }
+  const mKeyPrefix = mKey + "_";
+  pendingMarbotChecks.forEach((value, k) => {
+    if (!k.startsWith(mKeyPrefix)) return;
+    if (value) state.marbotChecks[k] = value;
+    else delete state.marbotChecks[k];
+  });
+  pendingAreaChecks.forEach((value, k) => {
+    if (!k.startsWith(mKeyPrefix)) return;
+    if (value) state.areaChecks[k] = value;
+    else delete state.areaChecks[k];
+  });
   saveState();
   setSyncStatus("Terhubung ke Supabase — Masjid Al-Falah Operasional");
   renderAll();
@@ -1632,6 +1650,7 @@ function renderMarbotTab() {
           } else {
             delete state.marbotChecks[k];
           }
+          pendingMarbotChecks.set(k, nextVal);
           saveState();
           renderMarbotTab();
           if (sb) {
@@ -1668,6 +1687,7 @@ function renderMarbotTab() {
               .eq("day_num", parseInt(cell.dataset.day, 10))
               .eq("shift_code", cell.dataset.shift)
               .eq("task_ref", oppositeRef);
+            pendingMarbotChecks.delete(k);
           }
         });
       });
@@ -1777,6 +1797,7 @@ function renderAreaTab() {
         } else {
           delete state.areaChecks[k];
         }
+        pendingAreaChecks.set(k, nextVal);
         saveState();
         renderAreaTab();
         if (sb) {
@@ -1812,6 +1833,7 @@ function renderAreaTab() {
             .eq("day_num", parseInt(cell.dataset.day, 10))
             .eq("shift_code", shift)
             .eq("task_ref", oppositeRef);
+          pendingAreaChecks.delete(k);
         }
       });
     });
