@@ -944,8 +944,8 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     });
   document
-    .getElementById("btnPrintMonthlyReport")
-    ?.addEventListener("click", printMonthlyReport);
+    .getElementById("btnDownloadMonthlyReport")
+    ?.addEventListener("click", downloadMonthlyReport);
   document
     .getElementById("marbotSelect")
     .addEventListener("change", renderMarbotTab);
@@ -2197,9 +2197,17 @@ function renderAreaPrintSection(areaKey, area, rotation, year, month, days, mKey
   </section>`;
 }
 
-function printMonthlyReport() {
+function downloadMonthlyReport() {
   const report = document.getElementById("printReport");
   if (!report) return;
+  const jsPDF = window.jspdf?.jsPDF;
+  if (!jsPDF) {
+    alert(
+      "Fitur PDF belum siap. Periksa koneksi internet lalu muat ulang aplikasi.",
+    );
+    return;
+  }
+
   const year = state.selectedYear;
   const month = state.selectedMonth;
   const days = getDaysInMonth(year, month);
@@ -2217,7 +2225,7 @@ function printMonthlyReport() {
   report.innerHTML = `<header class="print-header">
     <h1>MASJID AL-FALAH GRAND DEPOK CITY</h1>
     <p>Laporan Absensi Imam &amp; Ceklis Marbot — ${MONTH_NAMES[month]} ${year}</p>
-    <p class="print-legend">✓ Hadir / Selesai &nbsp; • &nbsp; A Badal &nbsp; • &nbsp; I Izin &nbsp; • &nbsp; L Libur &nbsp; • &nbsp; ✗ Tidak dikerjakan &nbsp; • &nbsp; · Belum diisi &nbsp; • &nbsp; - Tidak dijadwalkan</p>
+    <p class="print-legend">H Hadir Imam | Ceklis = tugas selesai | B Badal | I Izin | L Libur | X Tidak dikerjakan | . Belum diisi | - Tidak dijadwalkan</p>
   </header>
   ${imams.map((imam) => renderImamPrintSection(imam, year, month, days, mKey)).join("")}
   ${marbots.map((marbot) => {
@@ -2225,7 +2233,209 @@ function printMonthlyReport() {
     return renderMarbotRollingPrint(marbot, zone, year, month, days, mKey);
   }).join("")}
   ${areaReports}`;
-  window.print();
+
+  const originalStyle = report.getAttribute("style");
+  Object.assign(report.style, {
+    display: "block",
+    position: "fixed",
+    left: "-10000px",
+    top: "0",
+    width: "1200px",
+  });
+
+  try {
+    const doc = new jsPDF({
+      orientation: "landscape",
+      unit: "mm",
+      format: "a4",
+    });
+    if (typeof doc.autoTable !== "function") {
+      throw new Error("Komponen tabel PDF belum berhasil dimuat.");
+    }
+
+    const pageWidth = doc.internal.pageSize.getWidth();
+    const pageHeight = doc.internal.pageSize.getHeight();
+    const margin = 10;
+    const bottomMargin = 15;
+    let y = margin;
+    doc.setProperties({
+      title: `Laporan Absensi Imam dan Ceklis Marbot ${MONTH_NAMES[month]} ${year}`,
+      subject: "Laporan bulanan Masjid Al-Falah Grand Depok City",
+    });
+
+    const addText = (text, size, bold, reservedSpace = 0) => {
+      doc.setFont("helvetica", bold ? "bold" : "normal");
+      doc.setFontSize(size);
+      const lines = doc.splitTextToSize(
+        String(text || ""),
+        pageWidth - margin * 2,
+      );
+      const height = lines.length * (size * 0.42 + 1);
+      if (y + Math.max(height, reservedSpace) > pageHeight - bottomMargin) {
+        doc.addPage();
+        y = margin;
+      }
+      doc.text(lines, margin, y);
+      y += height + 2;
+    };
+
+    const addTable = (table) => {
+      doc.autoTable({
+        html: table,
+        startY: y,
+        margin: {
+          top: margin,
+          right: margin,
+          bottom: bottomMargin,
+          left: margin,
+        },
+        theme: "grid",
+        styles: {
+          font: "helvetica",
+          fontSize: 7,
+          cellPadding: 1.5,
+          overflow: "linebreak",
+          valign: "middle",
+        },
+        headStyles: {
+          fillColor: [30, 64, 175],
+          textColor: 255,
+          fontStyle: "bold",
+        },
+        alternateRowStyles: { fillColor: [248, 250, 252] },
+        didParseCell: (data) => {
+          const raw = data.cell.raw;
+          if (
+            data.section !== "body" ||
+            !raw?.classList?.contains("print-status")
+          )
+            return;
+
+          const marker = data.cell.text.join("");
+          const markers = { "✓": "H", "✗": "X", "·": ".", A: "B" };
+          const checklistDone =
+            marker === "✓" && raw.classList.contains("done");
+          data.cell.text = [checklistDone ? "" : markers[marker] || marker];
+          data.cell.styles.fontStyle = "bold";
+          if (marker === "✓") {
+            data.cell.styles.textColor = [22, 101, 52];
+            data.cell.styles.fillColor = [220, 252, 231];
+          } else if (marker === "✗") {
+            data.cell.styles.textColor = [185, 28, 28];
+            data.cell.styles.fillColor = [254, 226, 226];
+          } else if (marker === "I") {
+            data.cell.styles.textColor = [29, 78, 216];
+            data.cell.styles.fillColor = [219, 234, 254];
+          } else if (marker === "L") {
+            data.cell.styles.textColor = [146, 64, 14];
+            data.cell.styles.fillColor = [254, 243, 199];
+          }
+        },
+        didDrawCell: (data) => {
+          const raw = data.cell.raw;
+          if (
+            data.section !== "body" ||
+            !raw?.classList?.contains("done") ||
+            raw.textContent.trim() !== "✓"
+          ) {
+            return;
+          }
+
+          const { x, y, width, height } = data.cell;
+          doc.setDrawColor(22, 101, 52);
+          doc.setLineWidth(0.7);
+          doc.line(
+            x + width * 0.28,
+            y + height * 0.52,
+            x + width * 0.43,
+            y + height * 0.68,
+          );
+          doc.line(
+            x + width * 0.43,
+            y + height * 0.68,
+            x + width * 0.74,
+            y + height * 0.34,
+          );
+        },
+      });
+      y = doc.lastAutoTable.finalY + 4;
+    };
+
+    const renderNode = (node) => {
+      if (node.classList?.contains("print-week")) {
+        const heading = node.querySelector("h4");
+        if (heading) addText(heading.innerText, 9, true, 28);
+        const table = node.querySelector("table");
+        if (table) addTable(table);
+        return;
+      }
+      if (node.tagName === "TABLE") {
+        addTable(node);
+      } else if (/^H[234]$/.test(node.tagName)) {
+        const size =
+          node.tagName === "H2" ? 14 : node.tagName === "H3" ? 11 : 9;
+        addText(node.innerText, size, true, node.tagName === "H4" ? 28 : 0);
+      } else if (node.tagName === "P") {
+        addText(node.innerText, 9, false);
+      } else if (node.tagName === "UL") {
+        [...node.querySelectorAll("li")].forEach((item) =>
+          addText(`- ${item.innerText}`, 9, false),
+        );
+      }
+    };
+
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(15);
+    doc.text("MASJID AL-FALAH GRAND DEPOK CITY", pageWidth / 2, y, {
+      align: "center",
+    });
+    y += 7;
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(10);
+    doc.text(
+      `Laporan Absensi Imam & Ceklis Marbot — ${MONTH_NAMES[month]} ${year}`,
+      pageWidth / 2,
+      y,
+      { align: "center" },
+    );
+    y += 6;
+    addText(
+      "Keterangan: H = Hadir Imam | Ceklis = tugas selesai | B = Badal | I = Izin | L = Libur | X = tidak dikerjakan | . = belum diisi | - = tidak dijadwalkan",
+      8,
+      false,
+    );
+
+    const sections = [...report.querySelectorAll(":scope > .print-section")];
+    sections.forEach((section, index) => {
+      if (index > 0) {
+        doc.addPage();
+        y = margin;
+      }
+      [...section.children].forEach(renderNode);
+    });
+
+    const pageCount = doc.getNumberOfPages();
+    for (let page = 1; page <= pageCount; page++) {
+      doc.setPage(page);
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(8);
+      doc.text(
+        `Halaman ${page} dari ${pageCount}`,
+        pageWidth - margin,
+        pageHeight - 6,
+        { align: "right" },
+      );
+    }
+
+    const filename = `laporan-absensi-marbot-${year}-${String(month + 1).padStart(2, "0")}.pdf`;
+    doc.save(filename);
+  } catch (error) {
+    console.error("Gagal membuat PDF laporan bulanan:", error);
+    alert("Gagal membuat PDF: " + error.message);
+  } finally {
+    if (originalStyle === null) report.removeAttribute("style");
+    else report.setAttribute("style", originalStyle);
+  }
 }
 
 // =========================================================================
