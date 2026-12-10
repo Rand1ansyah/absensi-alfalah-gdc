@@ -807,6 +807,19 @@ td.chk-cell.is-cross {
 }
 
 @media (max-width: 760px) {
+  .app-header .header-controls {
+    width: 100%;
+  }
+
+  .app-header .header-controls .action-buttons {
+    flex: 1 0 100%;
+  }
+
+  .app-header #btnRefreshCloud {
+    width: 100%;
+    min-height: 44px;
+  }
+
   .container,
   main.container {
     padding: 12px 10px 24px !important;
