@@ -565,25 +565,19 @@ async function flushPendingAreaChecks() {
       if (value === true || value === "cross") {
         const { error: upsertErr } = await sb
           .from("ops_marbot_checklists")
-          .upsert(
-            [
-              {
-                checklist_type: "area_monthly",
-                month_key: monthKey,
-                marbot_id: picId,
-                area_key: matched.areaKey,
-                day_num: matched.dayNum,
-                shift_code: matched.shift,
-                task_ref: taskRef,
-                is_checked: value === true,
-                updated_at: new Date().toISOString(),
-              },
-            ],
+          .insert([
             {
-              onConflict:
-                "checklist_type,month_key,marbot_id,area_key,day_num,shift_code,task_ref",
+              checklist_type: "area_monthly",
+              month_key: monthKey,
+              marbot_id: picId || null,
+              area_key: matched.areaKey,
+              day_num: matched.dayNum,
+              shift_code: matched.shift,
+              task_ref: taskRef,
+              is_checked: value === true,
+              updated_at: new Date().toISOString(),
             },
-          );
+          ]);
         if (upsertErr) throw upsertErr;
       }
       pendingAreaChecks.delete(key);
