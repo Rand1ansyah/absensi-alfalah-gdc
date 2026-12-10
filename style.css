@@ -808,14 +808,29 @@ td.chk-cell.is-cross {
 
 @media (max-width: 760px) {
   .app-header .header-controls {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     width: 100%;
+    align-items: end;
+  }
+
+  .app-header .header-controls .control-group:first-child,
+  .app-header .header-controls .action-buttons {
+    grid-column: 1 / -1;
+  }
+
+  .app-header .header-controls .control-group,
+  .app-header .header-controls .control-group select {
+    width: 100%;
+    min-width: 0;
   }
 
   .app-header .header-controls .action-buttons {
-    flex: 1 0 100%;
+    display: flex;
   }
 
   .app-header #btnRefreshCloud {
+    flex: 1;
     width: 100%;
     min-height: 44px;
   }
