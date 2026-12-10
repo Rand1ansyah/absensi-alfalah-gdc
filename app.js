@@ -409,6 +409,17 @@ function isAdminActive() {
   return state.roleMode === "admin" && state.adminUnlocked;
 }
 
+function getChecklistDateLockMessage(year, month, day) {
+  if (isAdminActive()) return "";
+
+  const selectedDate = new Date(year, month, day);
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  if (selectedDate > today) return "Belum bisa diisi sebelum tanggal berlangsung";
+  if (selectedDate < today) return "Tidak bisa diisi karena tanggal sudah lewat";
+  return "";
+}
+
 function setSyncStatus(text) {
   // Tidak menimpa subjudul header
 }
@@ -1749,6 +1760,10 @@ function renderMarbotTab() {
       html += `<tr class="${rowHighlight}"><td class="task-name-cell sticky-col">${tName}${badgeHtml}</td>`;
       dates.forEach((d) => {
         const isScheduled = isDateActiveForFreq(d, tFreq, tWeekMode);
+        const dateLockMessage = editable
+          ? getChecklistDateLockMessage(year, month, d)
+          : "";
+        const dateLockClass = dateLockMessage ? " date-locked" : "";
         ["P", "S"].forEach((sh) => {
           if (!isScheduled) {
             html += `<td class="chk-cell off-schedule" title="Tidak dijadwalkan pada pekan ini">-</td>`;
@@ -1764,13 +1779,13 @@ function renderMarbotTab() {
 
           if (isLibur) {
             const cursorStyle = editable ? "" : "cursor: default;";
-            html += `<td class="chk-cell is-libur" style="${cursorStyle}" data-k="${k}" data-day="${d}" data-shift="${sh}" data-task="${tIdx}" title="Libur (klik sel ini untuk membatalkan)">L</td>`;
+            html += `<td class="chk-cell is-libur${dateLockClass}" style="${cursorStyle}" data-k="${k}" data-day="${d}" data-shift="${sh}" data-task="${tIdx}" title="${dateLockMessage || "Libur (klik sel ini untuk membatalkan)"}">L</td>`;
           } else if (isCross) {
-            const lockTitle = isAdminActive()
+            const lockTitle = dateLockMessage || (isAdminActive()
               ? "Silang Merah Admin (Klik saat Mode Silang Merah untuk batalkan)"
-              : "Terkunci oleh Admin (Tidak dikerjakan)";
+              : "Terkunci oleh Admin (Tidak dikerjakan)");
             const cursorStyle = isAdminActive() ? "" : "cursor: not-allowed;";
-            html += `<td class="chk-cell is-cross" style="${cursorStyle}" data-k="${k}" data-day="${d}" data-shift="${sh}" data-task="${tIdx}" title="${lockTitle}">✗</td>`;
+            html += `<td class="chk-cell is-cross${dateLockClass}" style="${cursorStyle}" data-k="${k}" data-day="${d}" data-shift="${sh}" data-task="${tIdx}" title="${lockTitle}">✗</td>`;
           } else {
             const cursorStyle = editable ? "" : "cursor: default;";
             const activeColor =
@@ -1779,7 +1794,7 @@ function renderMarbotTab() {
                 : tFreq === "biweekly" || tFreq === "biweekly_even"
                   ? "biweekly"
                   : "";
-            html += `<td class="chk-cell" style="${cursorStyle}" data-k="${k}" data-day="${d}" data-shift="${sh}" data-task="${tIdx}"><span class="chk-box ${activeColor} ${checked ? "checked" : ""}"></span></td>`;
+            html += `<td class="chk-cell${dateLockClass}" style="${cursorStyle}" data-k="${k}" data-day="${d}" data-shift="${sh}" data-task="${tIdx}"${dateLockMessage ? ` title="${dateLockMessage}"` : ""}><span class="chk-box ${activeColor} ${checked ? "checked" : ""}"></span></td>`;
           }
         });
       });
@@ -1804,6 +1819,7 @@ function renderMarbotTab() {
         cell.addEventListener("click", async () => {
           if (!canEditMarbotChecklist()) return;
           const dNum = parseInt(cell.dataset.day, 10);
+          if (getChecklistDateLockMessage(year, month, dNum)) return;
           const k = cell.dataset.k;
           const shCode = cell.dataset.shift;
           const tIdxStr = cell.dataset.task;
@@ -1969,6 +1985,10 @@ function renderAreaTab() {
     html += `<tr><td>${idx + 1}</td><td class="sticky-col">${tName}</td>`;
     for (let d = 1; d <= days; d++) {
       const cursorStyle = editable ? "" : "cursor: default;";
+      const dateLockMessage = editable
+        ? getChecklistDateLockMessage(year, month, d)
+        : "";
+      const dateLockClass = dateLockMessage ? " date-locked" : "";
       const k = `${mKey}_${areaKey}_${shift}_${idx}_${d}`;
       const cellVal = state.areaChecks[k];
       const isCross = cellVal === "cross";
@@ -1976,15 +1996,15 @@ function renderAreaTab() {
       const ch = cellVal === true;
 
       if (isLibur) {
-        html += `<td class="chk-cell is-libur" style="${cursorStyle}" data-k="${k}" data-day="${d}" data-task="${idx}" title="Libur (klik sel ini untuk membatalkan)">L</td>`;
+        html += `<td class="chk-cell is-libur${dateLockClass}" style="${cursorStyle}" data-k="${k}" data-day="${d}" data-task="${idx}" title="${dateLockMessage || "Libur (klik sel ini untuk membatalkan)"}">L</td>`;
       } else if (isCross) {
-        const lockTitle = isAdminActive()
+        const lockTitle = dateLockMessage || (isAdminActive()
           ? "Silang Merah Admin (Klik saat Mode Silang Merah untuk batalkan)"
-          : "Terkunci oleh Admin (Tidak dikerjakan)";
+          : "Terkunci oleh Admin (Tidak dikerjakan)");
         const lockCursor = isAdminActive() ? "" : "cursor: not-allowed;";
-        html += `<td class="chk-cell is-cross" style="${lockCursor}" data-k="${k}" data-day="${d}" data-task="${idx}" title="${lockTitle}">✗</td>`;
+        html += `<td class="chk-cell is-cross${dateLockClass}" style="${lockCursor}" data-k="${k}" data-day="${d}" data-task="${idx}" title="${lockTitle}">✗</td>`;
       } else {
-        html += `<td class="chk-cell" style="${cursorStyle}" data-k="${k}" data-day="${d}" data-task="${idx}"><span class="chk-box ${ch ? "checked" : ""}"></span></td>`;
+        html += `<td class="chk-cell${dateLockClass}" style="${cursorStyle}" data-k="${k}" data-day="${d}" data-task="${idx}"${dateLockMessage ? ` title="${dateLockMessage}"` : ""}><span class="chk-box ${ch ? "checked" : ""}"></span></td>`;
       }
     }
     html += `</tr>`;
@@ -1997,6 +2017,7 @@ function renderAreaTab() {
       cell.addEventListener("click", async () => {
         if (!canEditMarbotChecklist()) return;
         const dNum = parseInt(cell.dataset.day, 10);
+        if (getChecklistDateLockMessage(year, month, dNum)) return;
         const k = cell.dataset.k;
         const tIdxStr = cell.dataset.task;
         if (state.areaChecks[k] === "cross" && !isAdminActive()) {

@@ -353,6 +353,11 @@ th.sticky-col {
   padding: 3px !important;
   cursor: pointer;
 }
+td.chk-cell.date-locked {
+  cursor: not-allowed !important;
+  opacity: 0.55;
+  pointer-events: none;
+}
 .chk-box {
   width: 17px;
   height: 17px;
