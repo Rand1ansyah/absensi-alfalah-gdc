@@ -555,7 +555,8 @@ async function syncFromSupabase() {
   const { data: chk } = await sb
     .from("ops_marbot_checklists")
     .select("*")
-    .eq("month_key", mKey);
+    .eq("month_key", mKey)
+    .limit(5000);
   if (!state.marbotLiburDays) state.marbotLiburDays = {};
   Object.keys(state.marbotLiburDays).forEach((k) => {
     if (k.startsWith(mKey + "_")) delete state.marbotLiburDays[k];
@@ -600,6 +601,18 @@ async function syncFromSupabase() {
           state.areaChecks[k] = true;
         }
       }
+    });
+  }
+  if (typeof pendingMarbotChecks !== "undefined") {
+    pendingMarbotChecks.forEach((val, key) => {
+      if (val === true || val === "cross") state.marbotChecks[key] = val;
+      else delete state.marbotChecks[key];
+    });
+  }
+  if (typeof pendingAreaChecks !== "undefined") {
+    pendingAreaChecks.forEach((val, key) => {
+      if (val === true || val === "cross") state.areaChecks[key] = val;
+      else delete state.areaChecks[key];
     });
   }
   const { data: logs } = await sb
@@ -2163,6 +2176,19 @@ document.addEventListener(
   },
   true,
 );
+let lastUserActionAt = 0;
+document.addEventListener(
+  "click",
+  (e) => {
+    if (
+      e.target &&
+      e.target.closest(".chk-cell, .imam-cell, .marbot-mode-btn")
+    ) {
+      lastUserActionAt = Date.now();
+    }
+  },
+  true,
+);
 
 function isUserCurrentlyTyping() {
   const active = document.activeElement;
@@ -2170,7 +2196,8 @@ function isUserCurrentlyTyping() {
   const isFormFocused =
     tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
   const recentlyTyped = Date.now() - lastUserTypingAt < 4000;
-  return isFormFocused || recentlyTyped;
+  const recentlyClicked = Date.now() - lastUserActionAt < 6000;
+  return isFormFocused || recentlyTyped || recentlyClicked;
 }
 
 setInterval(() => {
