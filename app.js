@@ -677,7 +677,10 @@ async function syncFromSupabase() {
         const isCrossRef = rawRef.startsWith("CROSS__");
         const idxStr = rawRef.replace(/^CROSS__/, "").replace(/^area_/, "");
         const k = `${r.month_key}_${r.area_key}_${r.shift_code}_${idxStr}_${r.day_num}`;
-        cloudAreaValues.set(k, isCrossRef ? "cross" : r.is_checked ? true : false);
+        cloudAreaValues.set(
+          k,
+          isCrossRef ? "cross" : r.is_checked ? true : false,
+        );
         if (isCrossRef) {
           if (areaMutationVersions.has(k)) return;
           state.areaChecks[k] = "cross";
