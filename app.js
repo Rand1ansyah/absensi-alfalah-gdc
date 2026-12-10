@@ -540,8 +540,7 @@ async function flushPendingAreaChecks() {
 
     const [year, monthNum] = monthKey.split("-").map(Number);
     const area = getAreaChecklistsConfig()[matched.areaKey];
-    const picId =
-      getRotationForMonth(year, monthNum - 1)[area.zoneId] || null;
+    const picId = getRotationForMonth(year, monthNum - 1)[area.zoneId] || null;
     const taskRef =
       value === "cross"
         ? `CROSS__area_${matched.taskIndex}`
@@ -2053,27 +2052,21 @@ function renderAreaTab() {
             if (nextVal === true || isCrossVal) {
               const { error: upsertErr } = await sb
                 .from("ops_marbot_checklists")
-                .upsert(
-                  [
-                    {
-                      checklist_type: "area_monthly",
-                      month_key: mKey,
-                      marbot_id: picId || null,
-                      area_key: areaKey,
-                      day_num: dNum,
-                      shift_code: shift,
-                      task_ref: isCrossVal
-                        ? `CROSS__area_${tIdxStr}`
-                        : `area_${tIdxStr}`,
-                      is_checked: nextVal === true,
-                      updated_at: new Date().toISOString(),
-                    },
-                  ],
+                .insert([
                   {
-                    onConflict:
-                      "checklist_type,month_key,marbot_id,area_key,day_num,shift_code,task_ref",
+                    checklist_type: "area_monthly",
+                    month_key: mKey,
+                    marbot_id: picId || null,
+                    area_key: areaKey,
+                    day_num: dNum,
+                    shift_code: shift,
+                    task_ref: isCrossVal
+                      ? `CROSS__area_${tIdxStr}`
+                      : `area_${tIdxStr}`,
+                    is_checked: nextVal === true,
+                    updated_at: new Date().toISOString(),
                   },
-                );
+                ]);
 
               if (upsertErr) throw upsertErr;
             }
