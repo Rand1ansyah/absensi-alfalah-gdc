@@ -512,6 +512,87 @@ const pendingMarbotChecks = new Map();
 const pendingAreaChecks = new Map();
 const pendingMarbotLibur = new Map();
 
+async function flushPendingAreaChecks() {
+  if (!sb || pendingAreaChecks.size === 0) return;
+
+  const areaKeys = Object.keys(getAreaChecklistsConfig());
+  for (const [key, value] of pendingAreaChecks.entries()) {
+    const monthKey = key.slice(0, 7);
+    let matched = null;
+
+    for (const areaKey of areaKeys) {
+      for (const shift of ["P", "S"]) {
+        const prefix = `${monthKey}_${areaKey}_${shift}_`;
+        if (!key.startsWith(prefix)) continue;
+        const parts = key.slice(prefix.length).split("_");
+        if (parts.length !== 2) continue;
+        matched = {
+          areaKey,
+          shift,
+          taskIndex: parseInt(parts[0], 10),
+          dayNum: parseInt(parts[1], 10),
+        };
+        break;
+      }
+      if (matched) break;
+    }
+    if (!matched) continue;
+
+    const [year, monthNum] = monthKey.split("-").map(Number);
+    const area = getAreaChecklistsConfig()[matched.areaKey];
+    const picId =
+      getRotationForMonth(year, monthNum - 1)[area.zoneId] || null;
+    const taskRef =
+      value === "cross"
+        ? `CROSS__area_${matched.taskIndex}`
+        : `area_${matched.taskIndex}`;
+
+    try {
+      const { error: delErr } = await sb
+        .from("ops_marbot_checklists")
+        .delete()
+        .eq("checklist_type", "area_monthly")
+        .eq("month_key", monthKey)
+        .eq("area_key", matched.areaKey)
+        .eq("day_num", matched.dayNum)
+        .eq("shift_code", matched.shift)
+        .in("task_ref", [
+          `area_${matched.taskIndex}`,
+          `CROSS__area_${matched.taskIndex}`,
+        ]);
+      if (delErr) throw delErr;
+
+      if (value === true || value === "cross") {
+        const { error: upsertErr } = await sb
+          .from("ops_marbot_checklists")
+          .upsert(
+            [
+              {
+                checklist_type: "area_monthly",
+                month_key: monthKey,
+                marbot_id: picId,
+                area_key: matched.areaKey,
+                day_num: matched.dayNum,
+                shift_code: matched.shift,
+                task_ref: taskRef,
+                is_checked: value === true,
+                updated_at: new Date().toISOString(),
+              },
+            ],
+            {
+              onConflict:
+                "checklist_type,month_key,marbot_id,area_key,day_num,shift_code,task_ref",
+            },
+          );
+        if (upsertErr) throw upsertErr;
+      }
+      pendingAreaChecks.delete(key);
+    } catch (error) {
+      console.warn("Gagal mengirim ulang ceklis bagian:", error);
+    }
+  }
+}
+
 async function syncFromSupabase() {
   if (!sb) {
     setSyncStatus("Mode Lokal / Offline");
@@ -1953,6 +2034,10 @@ function renderAreaTab() {
             const tIdxStr = cell.dataset.task;
             const isCrossVal = nextVal === "cross";
 
+            const oppositeTaskRefs = [
+              `area_${tIdxStr}`,
+              `CROSS__area_${tIdxStr}`,
+            ];
             const { error: delErr } = await sb
               .from("ops_marbot_checklists")
               .delete()
@@ -1961,37 +2046,42 @@ function renderAreaTab() {
               .eq("area_key", areaKey)
               .eq("day_num", dNum)
               .eq("shift_code", shift)
-              .in("task_ref", [`area_${tIdxStr}`, `CROSS__area_${tIdxStr}`]);
+              .in("task_ref", oppositeTaskRefs);
 
             if (delErr) throw delErr;
 
             if (nextVal === true || isCrossVal) {
-              const { error: insErr } = await sb
+              const { error: upsertErr } = await sb
                 .from("ops_marbot_checklists")
-                .insert([
+                .upsert(
+                  [
+                    {
+                      checklist_type: "area_monthly",
+                      month_key: mKey,
+                      marbot_id: picId || null,
+                      area_key: areaKey,
+                      day_num: dNum,
+                      shift_code: shift,
+                      task_ref: isCrossVal
+                        ? `CROSS__area_${tIdxStr}`
+                        : `area_${tIdxStr}`,
+                      is_checked: nextVal === true,
+                      updated_at: new Date().toISOString(),
+                    },
+                  ],
                   {
-                    checklist_type: "area_monthly",
-                    month_key: mKey,
-                    marbot_id: picId || null,
-                    area_key: areaKey,
-                    day_num: dNum,
-                    shift_code: shift,
-                    task_ref: isCrossVal
-                      ? `CROSS__area_${tIdxStr}`
-                      : `area_${tIdxStr}`,
-                    is_checked: nextVal === true,
-                    updated_at: new Date().toISOString(),
+                    onConflict:
+                      "checklist_type,month_key,marbot_id,area_key,day_num,shift_code,task_ref",
                   },
-                ]);
+                );
 
-              if (insErr) throw insErr;
+              if (upsertErr) throw upsertErr;
             }
+            pendingAreaChecks.delete(k);
           } catch (error) {
             alert("Gagal menyimpan ceklis bagian: " + (error.message || error));
-          } finally {
-            if (typeof pendingAreaChecks !== "undefined") {
-              pendingAreaChecks.delete(k);
-            }
+            // Jangan buang antrian ketika gagal, agar sinkronisasi berikutnya
+            // tidak menimpa perubahan lokal dengan data lama dari cloud.
           }
         }
       });
@@ -2798,5 +2888,6 @@ function isUserCurrentlyTyping() {
 setInterval(() => {
   if (!sb || document.hidden) return;
   if (isUserCurrentlyTyping()) return;
+  flushPendingAreaChecks();
   syncFromSupabase();
 }, 8000);
