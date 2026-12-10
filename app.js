@@ -1475,7 +1475,8 @@ async function toggleMarbotLiburCloud(mKey, mbId, dayNum, isLiburVal) {
       .eq("marbot_id", mbId)
       .eq("day_num", dayNum)
       .eq("task_ref", taskRef);
-    if (error) throw new Error(error.message || "Gagal membatalkan status libur");
+    if (error)
+      throw new Error(error.message || "Gagal membatalkan status libur");
   }
 }
 function renderMarbotTab() {
@@ -1669,46 +1670,48 @@ function renderMarbotTab() {
           renderMarbotTab();
           if (sb) {
             try {
+              const dNum = parseInt(cell.dataset.day, 10);
+              const shCode = cell.dataset.shift;
+              const tIdxStr = cell.dataset.task;
               const isCrossVal = nextVal === "cross";
-              const { error: upsertError } = await sb
-                .from("ops_marbot_checklists")
-                .upsert(
-                  {
-                    checklist_type: "marbot_daily",
-                    month_key: mKey,
-                    marbot_id: mbId,
-                    area_key: zone.id,
-                    day_num: parseInt(cell.dataset.day, 10),
-                    shift_code: cell.dataset.shift,
-                    task_ref: isCrossVal
-                      ? `CROSS__t_${cell.dataset.task}`
-                      : `t_${cell.dataset.task}`,
-                    is_checked: nextVal === true,
-                    updated_at: new Date().toISOString(),
-                  },
-                  {
-                    onConflict:
-                      "checklist_type,month_key,marbot_id,area_key,day_num,shift_code,task_ref",
-                  },
-                );
-              if (upsertError) throw new Error(upsertError.message || "Gagal menyimpan ceklis");
 
-              const oppositeRef = isCrossVal
-                ? `t_${cell.dataset.task}`
-                : `CROSS__t_${cell.dataset.task}`;
-              const { error: deleteError } = await sb
+              const { error: delErr } = await sb
                 .from("ops_marbot_checklists")
                 .delete()
                 .eq("checklist_type", "marbot_daily")
                 .eq("month_key", mKey)
                 .eq("marbot_id", mbId)
-                .eq("day_num", parseInt(cell.dataset.day, 10))
-                .eq("shift_code", cell.dataset.shift)
-                .eq("task_ref", oppositeRef);
-              if (deleteError) throw new Error(deleteError.message || "Gagal membersihkan status ceklis lama");
-              pendingMarbotChecks.delete(k);
+                .eq("day_num", dNum)
+                .eq("shift_code", shCode)
+                .in("task_ref", [`t_${tIdxStr}`, `CROSS__t_${tIdxStr}`]);
+
+              if (delErr) throw delErr;
+
+              if (nextVal === true || isCrossVal) {
+                const { error: insErr } = await sb
+                  .from("ops_marbot_checklists")
+                  .insert([
+                    {
+                      checklist_type: "marbot_daily",
+                      month_key: mKey,
+                      marbot_id: mbId,
+                      area_key: zone.id || "roling",
+                      day_num: dNum,
+                      shift_code: shCode,
+                      task_ref: isCrossVal
+                        ? `CROSS__t_${tIdxStr}`
+                        : `t_${tIdxStr}`,
+                      is_checked: nextVal === true,
+                      updated_at: new Date().toISOString(),
+                    },
+                  ]);
+
+                if (insErr) throw insErr;
+              }
             } catch (error) {
-              alert("Gagal menyimpan ceklis: " + error.message);
+              alert("Gagal menyimpan ceklis: " + (error.message || error));
+            } finally {
+              pendingMarbotChecks.delete(k);
             }
           }
         });
@@ -1856,7 +1859,8 @@ function renderAreaTab() {
                     "checklist_type,month_key,marbot_id,area_key,day_num,shift_code,task_ref",
                 },
               );
-            if (upsertError) throw new Error(upsertError.message || "Gagal menyimpan ceklis");
+            if (upsertError)
+              throw new Error(upsertError.message || "Gagal menyimpan ceklis");
             const oppositeRef = isCrossVal
               ? `area_${cell.dataset.task}`
               : `CROSS__area_${cell.dataset.task}`;
@@ -1869,7 +1873,10 @@ function renderAreaTab() {
               .eq("day_num", parseInt(cell.dataset.day, 10))
               .eq("shift_code", shift)
               .eq("task_ref", oppositeRef);
-            if (deleteError) throw new Error(deleteError.message || "Gagal membersihkan status ceklis lama");
+            if (deleteError)
+              throw new Error(
+                deleteError.message || "Gagal membersihkan status ceklis lama",
+              );
             pendingAreaChecks.delete(k);
           } catch (error) {
             alert("Gagal menyimpan ceklis: " + error.message);
