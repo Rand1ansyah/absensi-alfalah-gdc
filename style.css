@@ -809,14 +809,24 @@ td.chk-cell.is-cross {
 @media (max-width: 760px) {
   .app-header .header-controls {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+    grid-template-areas:
+      "role action"
+      "month year";
     width: 100%;
     align-items: end;
   }
 
-  .app-header .header-controls .control-group:first-child,
-  .app-header .header-controls .action-buttons {
-    grid-column: 1 / -1;
+  .app-header .header-controls .control-group:first-child {
+    grid-area: role;
+  }
+
+  .app-header .header-controls .control-group:nth-child(2) {
+    grid-area: month;
+  }
+
+  .app-header .header-controls .control-group:nth-child(3) {
+    grid-area: year;
   }
 
   .app-header .header-controls .control-group,
@@ -825,7 +835,12 @@ td.chk-cell.is-cross {
     min-width: 0;
   }
 
+  .app-header .header-controls .control-group select {
+    min-height: 44px;
+  }
+
   .app-header .header-controls .action-buttons {
+    grid-area: action;
     display: flex;
   }
 
