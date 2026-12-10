@@ -2861,7 +2861,6 @@ function renderAdminAreaTasks() {
     });
   });
 }
-// Auto-sinkronisasi dari Supabase setiap 8 detik agar monitor Admin selalu live
 // Auto-sinkronisasi dari Supabase setiap 4 detik agar monitor Admin selalu live
 let lastUserTypingAt = 0;
 document.addEventListener(
@@ -2894,7 +2893,6 @@ document.addEventListener(
   },
   true,
 );
-
 function isUserCurrentlyTyping() {
   const active = document.activeElement;
   const tag = (active && active.tagName) || "";
@@ -2905,9 +2903,44 @@ function isUserCurrentlyTyping() {
   return isFormFocused || recentlyTyped || recentlyClicked;
 }
 
+let checklistRealtimeChannel = null;
+let checklistRealtimeTimer = null;
+
+function scheduleRealtimeChecklistSync() {
+  clearTimeout(checklistRealtimeTimer);
+  checklistRealtimeTimer = setTimeout(() => {
+    flushPendingAreaChecks();
+    syncFromSupabase();
+  }, 250);
+}
+
+function setupChecklistRealtimeSync() {
+  if (!sb || checklistRealtimeChannel) return;
+  checklistRealtimeChannel = sb
+    .channel("ops_marbot_checklists_live")
+    .on(
+      "postgres_changes",
+      {
+        event: "*",
+        schema: "public",
+        table: "ops_marbot_checklists",
+      },
+      scheduleRealtimeChecklistSync,
+    )
+    .subscribe();
+}
+
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) scheduleRealtimeChecklistSync();
+});
+
+window.addEventListener("focus", scheduleRealtimeChecklistSync);
+
+setupChecklistRealtimeSync();
+
 setInterval(() => {
   if (!sb || document.hidden) return;
   if (isUserCurrentlyTyping()) return;
   flushPendingAreaChecks();
   syncFromSupabase();
-}, 8000);
+}, 4000);
