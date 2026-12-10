@@ -703,6 +703,21 @@ document.addEventListener("DOMContentLoaded", () => {
   }
   document.getElementById("monthSelect").value = state.selectedMonth;
   yearSelect.value = state.selectedYear;
+  const deleteMonthSelect = document.getElementById(
+    "deleteChecklistMonthSelect",
+  );
+  MONTH_NAMES.forEach((name, month) => {
+    const option = document.createElement("option");
+    option.value = month;
+    option.textContent = name[0] + name.slice(1).toLowerCase();
+    deleteMonthSelect.appendChild(option);
+  });
+  deleteMonthSelect.value = String(state.selectedMonth);
+  const deleteYearInput = document.getElementById("deleteChecklistYearInput");
+  deleteYearInput.value = String(state.selectedYear);
+  deleteMonthSelect.addEventListener("change", updateChecklistDeleteLabel);
+  deleteYearInput.addEventListener("change", updateChecklistDeleteLabel);
+  updateChecklistDeleteLabel();
 
   const roleSelect = document.getElementById("roleModeSelect");
   roleSelect.value = state.roleMode;
@@ -861,11 +876,28 @@ document.addEventListener("DOMContentLoaded", () => {
     .getElementById("btnClearChecklistMonth")
     ?.addEventListener("click", async (event) => {
       if (!isAdminActive()) return;
-      const mKey = getMonthKey();
-      const period = `${MONTH_NAMES[state.selectedMonth]} ${state.selectedYear}`;
+      const month = Number(
+        document.getElementById("deleteChecklistMonthSelect").value,
+      );
+      const year = Number(
+        document.getElementById("deleteChecklistYearInput").value,
+      );
+      if (
+        !Number.isInteger(month) ||
+        month < 0 ||
+        month > 11 ||
+        !Number.isInteger(year) ||
+        year < 2000 ||
+        year > 2100
+      ) {
+        alert("Pilih bulan dan masukkan tahun yang valid (2000–2100).");
+        return;
+      }
+      const mKey = getMonthKey(year, month);
+      const period = `${MONTH_NAMES[month]} ${year}`;
       if (
         !confirm(
-          `Hapus semua pengisian Ceklis Marbot Roling dan Per Bagian bulan ${period}? Tindakan ini tidak dapat dibatalkan.`,
+          `Hapus permanen dari Supabase semua data Ceklis Marbot Roling dan Per Bagian bulan ${period}? Absensi Imam tidak terhapus. Tindakan ini tidak dapat dibatalkan.`,
         )
       ) {
         return;
@@ -875,15 +907,17 @@ document.addEventListener("DOMContentLoaded", () => {
       button.disabled = true;
       button.textContent = "Menghapus...";
       try {
-        if (sb) {
-          const { error } = await sb
-            .from("ops_marbot_checklists")
-            .delete()
-            .eq("month_key", mKey)
-            .in("checklist_type", ["marbot_daily", "area_monthly"]);
-          if (error)
-            throw new Error(error.message || "Gagal menghapus data ceklis.");
-        }
+        if (!sb)
+          throw new Error(
+            "Supabase tidak terhubung. Data lokal tidak diubah; sambungkan aplikasi ke Supabase lalu coba lagi.",
+          );
+        const { error } = await sb
+          .from("ops_marbot_checklists")
+          .delete()
+          .eq("month_key", mKey)
+          .in("checklist_type", ["marbot_daily", "area_monthly"]);
+        if (error)
+          throw new Error(error.message || "Gagal menghapus data ceklis.");
 
         [state.marbotChecks, state.areaChecks, state.marbotLiburDays].forEach(
           (records) => {
@@ -901,16 +935,12 @@ document.addEventListener("DOMContentLoaded", () => {
         );
         saveState();
         renderAll();
-        alert(
-          sb
-            ? `Data ceklis Marbot bulan ${period} berhasil dihapus.`
-            : `Data ceklis Marbot bulan ${period} berhasil dihapus dari perangkat ini.`,
-        );
+        alert(`Data ceklis Marbot bulan ${period} berhasil dihapus dari Supabase.`);
       } catch (error) {
         alert("Gagal menghapus data ceklis: " + error.message);
       } finally {
         button.disabled = false;
-        button.textContent = "Hapus Ceklis Bulan Ini";
+        button.textContent = "Hapus dari Supabase";
       }
     });
   document
@@ -2241,6 +2271,21 @@ function renderWaTab() {
 // =========================================================================
 // TAB 5: KONTROL ADMIN
 // =========================================================================
+function updateChecklistDeleteLabel() {
+  const label = document.getElementById("checklistMonthLabel");
+  const month = Number(
+    document.getElementById("deleteChecklistMonthSelect")?.value,
+  );
+  const year = Number(
+    document.getElementById("deleteChecklistYearInput")?.value,
+  );
+  if (!label) return;
+  label.textContent =
+    Number.isInteger(month) && month >= 0 && month < MONTH_NAMES.length && year
+      ? `Periode penghapusan: ${MONTH_NAMES[month]} ${year}`
+      : "Pilih bulan dan tahun yang akan dihapus";
+}
+
 function renderSettingsTab() {
   const gate = document.getElementById("pinGateCard");
   const panel = document.getElementById("pengurusPanel");
@@ -2251,11 +2296,7 @@ function renderSettingsTab() {
   }
   gate.style.display = "none";
   panel.style.display = "block";
-  const checklistMonthLabel = document.getElementById("checklistMonthLabel");
-  if (checklistMonthLabel) {
-    checklistMonthLabel.textContent =
-      `Bulan aktif: ${MONTH_NAMES[state.selectedMonth]} ${state.selectedYear}`;
-  }
+  updateChecklistDeleteLabel();
 
   document.getElementById("personnelManageList").innerHTML = state.personnel
     .map(

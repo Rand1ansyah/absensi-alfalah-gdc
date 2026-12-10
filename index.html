@@ -588,11 +588,12 @@
           <div class="card" style="margin-top: 20px">
             <div class="card-header">
               <div>
-                <h2>Kelola Data Ceklis Bulanan</h2>
+                <h2>Hapus Data Ceklis di Supabase</h2>
                 <p class="subtitle" id="checklistMonthLabel"></p>
                 <p class="helper-text">
-                  Menghapus seluruh pengisian ceklis Marbot Roling dan Per
-                  Bagian pada bulan terpilih. Data absensi Imam tidak terhapus.
+                  Hapus permanen seluruh data Ceklis Marbot Roling dan Per
+                  Bagian pada bulan terpilih dari Supabase agar data lama tidak
+                  menumpuk. Absensi Imam tidak terhapus.
                 </p>
               </div>
               <button
@@ -600,8 +601,27 @@
                 class="btn btn-danger btn-sm"
                 id="btnClearChecklistMonth"
               >
-                Hapus Ceklis Bulan Ini
+                Hapus dari Supabase
               </button>
+            </div>
+            <div class="inline-controls" style="margin-top: 12px">
+              <div class="control-group">
+                <label for="deleteChecklistMonthSelect">
+                  Bulan yang dihapus
+                </label>
+                <select id="deleteChecklistMonthSelect"></select>
+              </div>
+              <div class="control-group">
+                <label for="deleteChecklistYearInput">Tahun</label>
+                <input
+                  type="number"
+                  id="deleteChecklistYearInput"
+                  min="2000"
+                  max="2100"
+                  step="1"
+                  required
+                />
+              </div>
             </div>
           </div>
 
